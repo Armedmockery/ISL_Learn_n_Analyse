@@ -14,3 +14,29 @@ numbers_manifest.csv has a number_role column so you can filter by group.
 ```
 Dataset Link : https://drive.google.com/drive/folders/1U-Pr4r1-cupgNOOq9NH_uTsQnPSVEKco?usp=drive_link
 ```
+## How ISL numbers are composed (verified from ISLRTC Numbers videos)
+
+Numbers are signed digit by digit, followed by a place-value sign where needed.
+
+- **Digits (0–9):** 30 = `3, 0`; 10000 = `1, 0, Thousand`
+- **Place-value signs:** Hundred, Thousand, Lakh, Crore (Indian numbering system)
+- There are **no** separate "00" or "000" signs, and no separate "Ten" sign.
+  The "0" in 30 is the same sign as `Z/Zero.mp4`.
+
+**Signs the recognition model needs: 14** → 0–9, Hundred, Thousand, Lakh, Crore
+
+**Rule** (`compose()` in `src/numbers/composition_rules.py`):
+digits stick together → Hundred multiplies → Thousand/Lakh/Crore bank the section.
+
+| Video | Signs | Value |
+|---|---|---|
+| 30_Thirty | 3, 0 | 30 |
+| 500_Five_Hundred | 5, Hundred | 500 |
+| 2000_Two_Thousand | 2, Thousand | 2000 |
+| 10000_Ten_Thousand | 1, 0, Thousand | 10000 |
+| 100000_One_Lakh | 1, Lakh | 1,00,000 |
+| 10000000_One_Crore | 1, Crore | 1,00,00,000 |
+
+Test cases: `data/metadata/composition_tests.csv`
+Sign timestamps: `data/metadata/number_segments.csv`
+Not yet verified: numbers like 45 (assumed `4, 5`); 11–21 may be separate signs.

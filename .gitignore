@@ -1,0 +1,19 @@
+# Raw dataset: never commit videos
+data/raw/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+
+# Temporary and cache files
+video_meta_cache.csv
+raw_inventory.csv
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+
+# Environments and secrets
+.venv/
+venv/
+.env

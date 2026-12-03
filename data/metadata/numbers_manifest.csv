@@ -1,0 +1,44 @@
+item_id,collection,folder_path,file_name,rel_path,label_original,label_clean,first_letter,qualifier,is_regional,variant_no,size_mb,fps,frame_count,duration_s,width,height,resolution,readable,exact_duplicate,label_in_n_collections,quality_flag,number_value,number_word,number_role
+ISL_11563,Numbers,Numbers,1_One.mp4,Numbers/1_One.mp4,1_One,1 one,1,,False,1,1.807,25.0,79.0,3.16,1920.0,1080.0,1920x1080,True,False,1,ok,1.0,One,single_number_sign
+ISL_11568,Numbers,Numbers,2_Two.mp4,Numbers/2_Two.mp4,2_Two,2 two,2,,False,1,1.211,25.0,53.0,2.12,1920.0,1080.0,1920x1080,True,False,1,ok,2.0,Two,single_number_sign
+ISL_11571,Numbers,Numbers,3_Three.mp4,Numbers/3_Three.mp4,3_Three,3 three,3,,False,1,2.023,25.0,90.0,3.6,1920.0,1080.0,1920x1080,True,False,1,ok,3.0,Three,single_number_sign
+ISL_11574,Numbers,Numbers,4_Four.mp4,Numbers/4_Four.mp4,4_Four,4 four,4,,False,1,2.442,25.0,109.0,4.36,1920.0,1080.0,1920x1080,True,False,1,ok,4.0,Four,single_number_sign
+ISL_11578,Numbers,Numbers,5_Five.mp4,Numbers/5_Five.mp4,5_Five,5 five,5,,False,1,2.237,25.0,100.0,4.0,1920.0,1080.0,1920x1080,True,False,1,ok,5.0,Five,single_number_sign
+ISL_11580,Numbers,Numbers,6_Six.mp4,Numbers/6_Six.mp4,6_Six,6 six,6,,False,1,1.843,25.0,81.0,3.24,1920.0,1080.0,1920x1080,True,False,1,ok,6.0,Six,single_number_sign
+ISL_11582,Numbers,Numbers,7_Seven.mp4,Numbers/7_Seven.mp4,7_Seven,7 seven,7,,False,1,1.844,25.0,81.0,3.24,1920.0,1080.0,1920x1080,True,False,1,ok,7.0,Seven,single_number_sign
+ISL_11583,Numbers,Numbers,8_Eight.mp4,Numbers/8_Eight.mp4,8_Eight,8 eight,8,,False,1,2.128,25.0,95.0,3.8,1920.0,1080.0,1920x1080,True,False,1,ok,8.0,Eight,single_number_sign
+ISL_11584,Numbers,Numbers,9_Nine.mp4,Numbers/9_Nine.mp4,9_Nine,9 nine,9,,False,1,2.129,25.0,95.0,3.8,1920.0,1080.0,1920x1080,True,False,1,ok,9.0,Nine,single_number_sign
+ISL_11552,Numbers,Numbers,10_Ten.mp4,Numbers/10_Ten.mp4,10_Ten,10 ten,1,,False,1,1.702,25.0,75.0,3.0,1920.0,1080.0,1920x1080,True,False,1,ok,10.0,Ten,single_number_sign
+ISL_11553,Numbers,Numbers,11_Eleven.mp4,Numbers/11_Eleven.mp4,11_Eleven,11 eleven,1,,False,1,1.887,25.0,84.0,3.36,1920.0,1080.0,1920x1080,True,False,1,ok,11.0,Eleven,single_number_sign
+ISL_11555,Numbers,Numbers,12_Twelve.mp4,Numbers/12_Twelve.mp4,12_Twelve,12 twelve,1,,False,1,1.889,25.0,84.0,3.36,1920.0,1080.0,1920x1080,True,False,1,ok,12.0,Twelve,single_number_sign
+ISL_11556,Numbers,Numbers,13_Thirteen.mp4,Numbers/13_Thirteen.mp4,13_Thirteen,13 thirteen,1,,False,1,1.893,25.0,84.0,3.36,1920.0,1080.0,1920x1080,True,False,1,ok,13.0,Thirteen,single_number_sign
+ISL_11557,Numbers,Numbers,14_Fourteen.mp4,Numbers/14_Fourteen.mp4,14_Fourteen,14 fourteen,1,,False,1,1.896,25.0,84.0,3.36,1920.0,1080.0,1920x1080,True,False,1,ok,14.0,Fourteen,single_number_sign
+ISL_11558,Numbers,Numbers,15_Fifteen.mp4,Numbers/15_Fifteen.mp4,15_Fifteen,15 fifteen,1,,False,1,2.42,25.0,108.0,4.32,1920.0,1080.0,1920x1080,True,False,1,ok,15.0,Fifteen,single_number_sign
+ISL_11559,Numbers,Numbers,16_Sixteen.mp4,Numbers/16_Sixteen.mp4,16_Sixteen,16 sixteen,1,,False,1,2.064,25.0,92.0,3.68,1920.0,1080.0,1920x1080,True,False,1,ok,16.0,Sixteen,single_number_sign
+ISL_11560,Numbers,Numbers,17_Seventeen.mp4,Numbers/17_Seventeen.mp4,17_Seventeen,17 seventeen,1,,False,1,2.058,25.0,92.0,3.68,1920.0,1080.0,1920x1080,True,False,1,ok,17.0,Seventeen,single_number_sign
+ISL_11561,Numbers,Numbers,18_Eighteen.mp4,Numbers/18_Eighteen.mp4,18_Eighteen,18 eighteen,1,,False,1,2.464,25.0,110.0,4.4,1920.0,1080.0,1920x1080,True,False,1,ok,18.0,Eighteen,single_number_sign
+ISL_11562,Numbers,Numbers,19_Nineteen.mp4,Numbers/19_Nineteen.mp4,19_Nineteen,19 nineteen,1,,False,1,2.129,25.0,95.0,3.8,1920.0,1080.0,1920x1080,True,False,1,ok,19.0,Nineteen,single_number_sign
+ISL_11565,Numbers,Numbers,20_Twenty.mp4,Numbers/20_Twenty.mp4,20_Twenty,20 twenty,2,,False,1,2.127,25.0,95.0,3.8,1920.0,1080.0,1920x1080,True,False,1,ok,20.0,Twenty,single_number_sign
+ISL_11566,Numbers,Numbers,21_Twenty_One.mp4,Numbers/21_Twenty_One.mp4,21_Twenty_One,21 twenty one,2,,False,1,2.404,25.0,107.0,4.28,1920.0,1080.0,1920x1080,True,False,1,ok,21.0,Twenty One,single_number_sign
+ISL_11569,Numbers,Numbers,30_Thirty.mp4,Numbers/30_Thirty.mp4,30_Thirty,30 thirty,3,,False,1,2.72,25.0,121.0,4.84,1920.0,1080.0,1920x1080,True,False,1,ok,30.0,Thirty,single_number_sign
+ISL_11576,Numbers,Numbers,50_Fifty.mp4,Numbers/50_Fifty.mp4,50_Fifty,50 fifty,5,,False,1,2.218,25.0,99.0,3.96,1920.0,1080.0,1920x1080,True,False,1,ok,50.0,Fifty,single_number_sign
+ISL_11579,Numbers,Numbers,60_Sixty.mp4,Numbers/60_Sixty.mp4,60_Sixty,60 sixty,6,,False,1,2.648,25.0,118.0,4.72,1920.0,1080.0,1920x1080,True,False,1,ok,60.0,Sixty,single_number_sign
+ISL_11581,Numbers,Numbers,70_Seventy.mp4,Numbers/70_Seventy.mp4,70_Seventy,70 seventy,7,,False,1,2.158,25.0,96.0,3.84,1920.0,1080.0,1920x1080,True,False,1,ok,70.0,Seventy,single_number_sign
+ISL_11551,Numbers,Numbers,100_Hundred.mp4,Numbers/100_Hundred.mp4,100_Hundred,100 hundred,1,,False,1,2.219,25.0,99.0,3.96,1920.0,1080.0,1920x1080,True,False,1,ok,100.0,Hundred,single_number_sign
+ISL_11575,Numbers,Numbers,500_Five_Hundred.mp4,Numbers/500_Five_Hundred.mp4,500_Five_Hundred,500 five hundred,5,,False,1,1.996,25.0,89.0,3.56,1920.0,1080.0,1920x1080,True,False,1,ok,500.0,Five Hundred,single_number_sign
+ISL_11550,Numbers,Numbers,1000_Thousand.mp4,Numbers/1000_Thousand.mp4,1000_Thousand,1000 thousand,1,,False,1,2.626,25.0,117.0,4.68,1920.0,1080.0,1920x1080,True,False,1,ok,1000.0,Thousand,single_number_sign
+ISL_11564,Numbers,Numbers,2000_Two_Thousand.mp4,Numbers/2000_Two_Thousand.mp4,2000_Two_Thousand,2000 two thousand,2,,False,1,2.483,25.0,111.0,4.44,1920.0,1080.0,1920x1080,True,False,1,ok,2000.0,Two Thousand,single_number_sign
+ISL_11549,Numbers,Numbers,10000_Ten_Thousand.mp4,Numbers/10000_Ten_Thousand.mp4,10000_Ten_Thousand,10000 ten thousand,1,,False,1,3.162,25.0,141.0,5.64,1920.0,1080.0,1920x1080,True,False,1,ok,10000.0,Ten Thousand,single_number_sign
+ISL_11548,Numbers,Numbers,100000_One_Lakh.mp4,Numbers/100000_One_Lakh.mp4,100000_One_Lakh,100000 one lakh,1,,False,1,2.626,25.0,117.0,4.68,1920.0,1080.0,1920x1080,True,False,1,ok,100000.0,One Lakh,single_number_sign
+ISL_11547,Numbers,Numbers,10000000_One_Crore.mp4,Numbers/10000000_One_Crore.mp4,10000000_One_Crore,10000000 one crore,1,,False,1,2.559,25.0,114.0,4.56,1920.0,1080.0,1920x1080,True,False,1,ok,10000000.0,One Crore,single_number_sign
+ISL_11554,Numbers,Numbers,120 Volt.mp4,Numbers/120 Volt.mp4,120 Volt,120 volt,1,,False,1,9.654,25.0,429.0,17.16,1920.0,1080.0,1920x1080,True,False,1,ok,,,not_a_number_sign
+ISL_11567,Numbers,Numbers,240 Volt.mp4,Numbers/240 Volt.mp4,240 Volt,240 volt,2,,False,1,25.192,25.0,1121.0,44.84,1920.0,1080.0,1920x1080,True,False,1,ok,,,not_a_number_sign
+ISL_11570,Numbers,Numbers,3G.mp4,Numbers/3G.mp4,3G,3g,3,,False,1,3.102,25.0,72.0,2.88,1920.0,1080.0,1920x1080,True,False,1,ok,,,not_a_number_sign
+ISL_11572,Numbers,Numbers,404 error.mp4,Numbers/404 error.mp4,404 error,404 error,4,,False,1,16.798,24.0,717.0,29.88,1920.0,1080.0,1920x1080,True,False,1,ok,,,not_a_number_sign
+ISL_11573,Numbers,Numbers,4G.mp4,Numbers/4G.mp4,4G,4g,4,,False,1,3.117,25.0,73.0,2.92,1920.0,1080.0,1920x1080,True,False,1,ok,,,not_a_number_sign
+ISL_11577,Numbers,Numbers,5G.mp4,Numbers/5G.mp4,5G,5g,5,,False,1,1.515,24.0,64.0,2.67,1920.0,1080.0,1920x1080,True,False,1,ok,,,not_a_number_sign
+ISL_11585,Numbers,Numbers,Numbers_(0-1_Crore).mp4,Numbers/Numbers_(0-1_Crore).mp4,Numbers_(0-1_Crore),numbers,N,0-1 Crore,False,1,71.828,25.0,3189.0,127.56,1920.0,1080.0,1920x1080,True,False,1,duration_outlier,,,compilation
+ISL_11586,Numbers,Numbers,Numbers_(Mumbai_Maharashtra).mp4,Numbers/Numbers_(Mumbai_Maharashtra).mp4,Numbers_(Mumbai_Maharashtra),numbers,N,Mumbai Maharashtra,True,1,0.846,25.0,340.0,13.6,1280.0,720.0,1280x720,True,False,1,ok,,,compilation
+ISL_11587,Numbers,Numbers,Numbers_1-10_(Andhra_Pradesh_Telangana).mp4,Numbers/Numbers_1-10_(Andhra_Pradesh_Telangana).mp4,Numbers_1-10_(Andhra_Pradesh_Telangana),numbers 1-10,N,Andhra Pradesh Telangana,True,1,5.867,25.0,1098.0,43.92,1280.0,720.0,1280x720,True,False,1,ok,,,compilation
+ISL_11588,Numbers,Numbers,Numbers_1-10_(Odisha).mp4,Numbers/Numbers_1-10_(Odisha).mp4,Numbers_1-10_(Odisha),numbers 1-10,N,Odisha,True,1,2.855,25.0,996.0,39.84,1280.0,720.0,1280x720,True,False,1,ok,,,compilation
+ISL_11589,Numbers,Numbers,Numbers_1-10_(Thiruvananthapuram_Kerala).mp4,Numbers/Numbers_1-10_(Thiruvananthapuram_Kerala).mp4,Numbers_1-10_(Thiruvananthapuram_Kerala),numbers 1-10,N,Thiruvananthapuram Kerala,True,1,2.885,25.0,979.0,39.16,1280.0,720.0,1280x720,True,False,1,ok,,,compilation

@@ -1,0 +1,10 @@
+case,tokens,expected,source,got,pass
+30_Thirty.mp4,"['3', '0']",30,video,30,True
+500_Five_Hundred.mp4,"['5', 'Hundred']",500,video,500,True
+2000_Two_Thousand.mp4,"['2', 'Thousand']",2000,video,2000,True
+10000_Ten_Thousand.mp4,"['1', '0', 'Thousand']",10000,video,10000,True
+100000_One_Lakh.mp4,"['1', 'Lakh']",100000,video,100000,True
+10000000_One_Crore.mp4,"['1', 'Crore']",10000000,video,10000000,True
+made-up: 1200,"['1', 'Thousand', '2', 'Hundred']",1200,assumed,1200,True
+"made-up: 3,45,200","['3', 'Lakh', '4', '5', 'Thousand', '2', 'Hundred']",345200,assumed,345200,True
+made-up: 135,"['1', 'Hundred', '3', '5']",135,assumed,135,True

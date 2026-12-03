@@ -1,0 +1,295 @@
+"""Quiz page: test sign recognition and number composition across 4 modes."""
+
+import random
+import sys
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parents[3]
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+
+import streamlit as st
+
+from src.app.components.data_loader import get_lesson_catalog, resolve_video_path
+from src.app.components.event_logger import get_or_create_session_id, log_learning_event
+from src.app.components.inference_ui import (
+    capture_webcam_burst,
+    predict_from_uploaded_video,
+    render_prediction_feedback,
+)
+from src.app.components.ui_theme import (
+    apply_theme,
+    render_hero,
+    render_sidebar_controls,
+    render_token_strip,
+)
+from src.numbers import SIGN_CLASSES, compose, predict_sign
+
+st.set_page_config(page_title="ISL Quiz", page_icon="📝", layout="wide")
+apply_theme()
+
+if "quiz_score" not in st.session_state:
+    st.session_state["quiz_score"] = 0
+if "quiz_total" not in st.session_state:
+    st.session_state["quiz_total"] = 0
+
+render_sidebar_controls()
+render_hero(
+    "4. ISL Numbers Quiz",
+    "Challenge yourself across Video-to-Label, Label-to-Video, Number Composition, and Webcam/Clip tasks.",
+)
+
+# Live session scoreboard
+sc1, sc2, sc3, sc4 = st.columns([1, 1, 1, 1])
+total = st.session_state["quiz_total"]
+score = st.session_state["quiz_score"]
+acc = (score / total * 100.0) if total > 0 else 0.0
+sc1.metric("Questions Answered", total)
+sc2.metric("Correct", score)
+sc3.metric("Session Accuracy", f"{acc:.1f}%")
+with sc4:
+    st.write("")
+    if st.button("Reset Score", use_container_width=True):
+        st.session_state["quiz_score"] = 0
+        st.session_state["quiz_total"] = 0
+        st.rerun()
+
+canonical = get_lesson_catalog(include_extra_numbers=False)
+mode = st.radio(
+    "Quiz Mode:",
+    [
+        "Video-to-Label",
+        "Label-to-Video",
+        "Composition Challenge",
+        "Webcam / Clip Challenge",
+    ],
+    horizontal=True,
+)
+
+
+def _record_score(is_correct: bool) -> None:
+    st.session_state["quiz_total"] += 1
+    if is_correct:
+        st.session_state["quiz_score"] += 1
+
+
+if mode == "Video-to-Label":
+    if "quiz_v2l_target" not in st.session_state:
+        st.session_state["quiz_v2l_target"] = random.choice(canonical)
+    target = st.session_state["quiz_v2l_target"]
+
+    with st.container(border=True):
+        c_vid, c_q = st.columns([3, 2])
+        with c_vid:
+            vp = resolve_video_path(target.rel_path)
+            if vp is not None:
+                st.video(str(vp))
+            else:
+                word_hint = target.display_name.split("(")[-1].rstrip(")")
+                st.info(
+                    f"Video unavailable locally (`{target.rel_path}`). "
+                    f"Metadata hint: source word `{word_hint}`."
+                )
+        with c_q:
+            choice = st.selectbox("Which sign is shown?", SIGN_CLASSES)
+            b1, b2 = st.columns(2)
+            if b1.button("Submit Answer", type="primary", use_container_width=True):
+                correct = choice == target.token
+                _record_score(correct)
+                if correct:
+                    st.success(f"Correct! The sign is `{target.display_name}`.")
+                else:
+                    st.error(
+                        f"Incorrect — you chose `{choice}`, but the sign is `{target.display_name}`."
+                    )
+                st.caption(target.note)
+                log_learning_event(
+                    enabled=st.session_state.get("save_progress", False),
+                    session_id=get_or_create_session_id(st.session_state),
+                    event_type="quiz",
+                    question_type="video_to_label",
+                    expected_answer=target.token,
+                    learner_answer=choice,
+                    is_correct=correct,
+                )
+            if b2.button("Next Question", use_container_width=True):
+                st.session_state["quiz_v2l_target"] = random.choice(canonical)
+                st.rerun()
+
+elif mode == "Label-to-Video":
+    if "quiz_l2v_options" not in st.session_state:
+        picked_items = random.sample(canonical, k=3)
+        st.session_state["quiz_l2v_options"] = picked_items
+        st.session_state["quiz_l2v_target"] = random.choice(picked_items)
+
+    options = st.session_state["quiz_l2v_options"]
+    target = st.session_state["quiz_l2v_target"]
+
+    st.subheader(f"Find the matching reference video for: **{target.display_name}**")
+    opt_cols = st.columns(3)
+    labels = ["Option A", "Option B", "Option C"]
+    for idx, item in enumerate(options):
+        with opt_cols[idx]:
+            with st.container(border=True):
+                st.markdown(f"**{labels[idx]}**")
+                vp = resolve_video_path(item.rel_path)
+                if vp is not None:
+                    st.video(str(vp))
+                else:
+                    st.info(
+                        f"Video unavailable locally.\n\nFile: `{item.rel_path}` "
+                        f"({item.duration_s or '?'} s)"
+                    )
+
+    chosen_label = st.radio("Select the matching option:", labels, horizontal=True)
+    chosen_item = options[labels.index(chosen_label)]
+
+    b1, b2 = st.columns(2)
+    if b1.button("Submit Selection", type="primary", use_container_width=True):
+        correct = chosen_item.token == target.token
+        _record_score(correct)
+        if correct:
+            st.success(f"Correct! {chosen_label} matches `{target.display_name}`.")
+        else:
+            right_label = labels[next(i for i, o in enumerate(options) if o.token == target.token)]
+            st.error(
+                f"Not quite — {chosen_label} is `{chosen_item.display_name}`. "
+                f"The matching sign was **{right_label}**."
+            )
+        log_learning_event(
+            enabled=st.session_state.get("save_progress", False),
+            session_id=get_or_create_session_id(st.session_state),
+            event_type="quiz",
+            question_type="label_to_video",
+            expected_answer=target.token,
+            learner_answer=chosen_item.token,
+            is_correct=correct,
+        )
+    if b2.button("New Label-to-Video Question", use_container_width=True):
+        picked_items = random.sample(canonical, k=3)
+        st.session_state["quiz_l2v_options"] = picked_items
+        st.session_state["quiz_l2v_target"] = random.choice(picked_items)
+        st.rerun()
+
+elif mode == "Composition Challenge":
+    challenges = [
+        (30, ["3", "0"]),
+        (500, ["5", "Hundred"]),
+        (2000, ["2", "Thousand"]),
+        (10000, ["1", "0", "Thousand"]),
+        (1200, ["1", "Thousand", "2", "Hundred"]),
+        (100000, ["1", "Lakh"]),
+    ]
+    if "quiz_comp_idx" not in st.session_state:
+        st.session_state["quiz_comp_idx"] = 0
+    if "quiz_comp_tokens" not in st.session_state:
+        st.session_state["quiz_comp_tokens"] = []
+
+    target_val, expected_tokens = challenges[st.session_state["quiz_comp_idx"] % len(challenges)]
+
+    with st.container(border=True):
+        st.subheader(f"Compose the number: **{target_val:,}**")
+        render_token_strip(st.session_state["quiz_comp_tokens"])
+
+        dcols = st.columns(7)
+        for idx, tok in enumerate(SIGN_CLASSES):
+            if dcols[idx % 7].button(tok, key=f"qpad_{tok}", use_container_width=True):
+                st.session_state["quiz_comp_tokens"].append(tok)
+                st.rerun()
+
+        a1, a2, a3, a4 = st.columns(4)
+        if a1.button("Undo", use_container_width=True) and st.session_state["quiz_comp_tokens"]:
+            st.session_state["quiz_comp_tokens"].pop()
+            st.rerun()
+        if a2.button("Clear", use_container_width=True):
+            st.session_state["quiz_comp_tokens"] = []
+            st.rerun()
+        if a3.button("Check Composition", type="primary", use_container_width=True):
+            tokens = st.session_state["quiz_comp_tokens"]
+            if not tokens:
+                st.warning("Add at least one sign token before checking.")
+            else:
+                try:
+                    val = compose(tokens)
+                    correct = val == target_val
+                    _record_score(correct)
+                    if correct:
+                        st.success(
+                            f"Correct! `{tokens}` composes to **{val:,}** "
+                            f"(canonical example: `{expected_tokens}`)."
+                        )
+                    else:
+                        st.error(
+                            f"`{tokens}` composes to **{val:,}**, expected **{target_val:,}**. "
+                            f"Hint: try `{expected_tokens}`."
+                        )
+                    log_learning_event(
+                        enabled=st.session_state.get("save_progress", False),
+                        session_id=get_or_create_session_id(st.session_state),
+                        event_type="quiz",
+                        question_type="composition_quiz",
+                        expected_answer=str(target_val),
+                        learner_answer=",".join(tokens),
+                        is_correct=correct,
+                    )
+                except ValueError as exc:
+                    st.error(f"Invalid token sequence: {exc}")
+        if a4.button("Next Challenge", use_container_width=True):
+            st.session_state["quiz_comp_idx"] += 1
+            st.session_state["quiz_comp_tokens"] = []
+            st.rerun()
+
+else:
+    if "quiz_cam_target" not in st.session_state:
+        st.session_state["quiz_cam_target"] = random.choice(canonical)
+    target = st.session_state["quiz_cam_target"]
+
+    with st.container(border=True):
+        st.subheader(f"Perform the sign for: **{target.display_name}**")
+        st.caption(
+            "Model predictions are logged separately from your own self-check so a camera/model mistake is not silently counted as a learner error."
+        )
+
+        result = None
+        c_cam, c_up = st.columns(2)
+        with c_cam:
+            if st.button("Capture 2s Challenge Burst", type="primary", use_container_width=True):
+                frames, err = capture_webcam_burst(duration_s=2.0)
+                if err:
+                    st.error(err)
+                else:
+                    result = predict_sign(frames)
+        with c_up:
+            up = st.file_uploader("Or upload challenge clip", type=["mp4", "avi", "mov"])
+            if up is not None and st.button("Check Uploaded Challenge", use_container_width=True):
+                result = predict_from_uploaded_video(up)
+
+        if result is not None:
+            st.divider()
+            render_prediction_feedback(result, expected_sign=target.token)
+            if result.get("status") == "success":
+                _record_score(result.get("predicted_sign") == target.token)
+            self_confirm = st.radio(
+                "Self-check: did you perform the target sign accurately?",
+                ["Yes", "No", "Unsure"],
+                horizontal=True,
+            )
+            log_learning_event(
+                enabled=st.session_state.get("save_progress", False),
+                session_id=get_or_create_session_id(st.session_state),
+                event_type="quiz",
+                question_type="webcam_challenge",
+                expected_answer=target.token,
+                learner_answer=self_confirm,
+                model_prediction=result.get("predicted_sign") or "",
+                model_confidence=result.get("confidence"),
+                model_status=result.get("status", ""),
+                is_correct=(
+                    (result.get("predicted_sign") == target.token)
+                    if result.get("status") == "success"
+                    else None
+                ),
+            )
+        if st.button("New Target Sign"):
+            st.session_state["quiz_cam_target"] = random.choice(canonical)
+            st.rerun()

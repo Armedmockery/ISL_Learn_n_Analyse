@@ -40,3 +40,19 @@ digits stick together → Hundred multiplies → Thousand/Lakh/Crore bank the se
 Test cases: `data/metadata/composition_tests.csv`
 Sign timestamps: `data/metadata/number_segments.csv`
 Not yet verified: numbers like 45 (assumed `4, 5`); 11–21 may be separate signs.
+
+## Dataset access
+
+Source: ISLRTC Indian Sign Language Dictionary (Government of India).
+Google Drive: https://drive.google.com/drive/folders/1U-Pr4r1-cupgNOOq9NH_uTsQnPSVEKco
+
+Raw videos are **not** included in this repository.
+
+To reproduce the notebooks:
+1. Open the Drive link → right-click the folder → **Organize → Add shortcut** → My Drive.
+2. Rename the shortcut to `ISL_Dataset`.
+3. Open the notebooks in Google Colab and run them in order (01 → 02 → 03).
+   Paths are set in the first cells (`DATA_ROOT`, `OUT_DIR`).
+
+Outputs: `data/metadata/` (manifests), `reports/tables/` and `reports/figures/`.
+Findings: `reports/findings.md`.

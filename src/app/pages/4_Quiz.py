@@ -19,9 +19,13 @@ from src.app.components.inference_ui import (
 )
 from src.app.components.ui_theme import (
     apply_theme,
+    get_active_data_root,
+    is_model_ready,
     render_hero,
     render_sidebar_controls,
+    render_status_pill,
     render_token_strip,
+    render_video_placeholder,
 )
 from src.numbers import SIGN_CLASSES, compose, predict_sign
 
@@ -39,8 +43,7 @@ render_hero(
     "Challenge yourself across Video-to-Label, Label-to-Video, Number Composition, and Webcam/Clip tasks.",
 )
 
-# Live session scoreboard
-sc1, sc2, sc3, sc4 = st.columns([1, 1, 1, 1])
+sc1, sc2, sc3, sc4 = st.columns(4)
 total = st.session_state["quiz_total"]
 score = st.session_state["quiz_score"]
 acc = (score / total * 100.0) if total > 0 else 0.0
@@ -49,18 +52,21 @@ sc2.metric("Correct", score)
 sc3.metric("Session Accuracy", f"{acc:.1f}%")
 with sc4:
     st.write("")
-    if st.button("Reset Score", use_container_width=True):
+    if st.button("Reset Score", width="stretch"):
         st.session_state["quiz_score"] = 0
         st.session_state["quiz_total"] = 0
         st.rerun()
 
 canonical = get_lesson_catalog(include_extra_numbers=False)
+active_root = get_active_data_root()
+model_ok = is_model_ready()
+
 mode = st.radio(
     "Quiz Mode:",
     [
+        "Composition Challenge",
         "Video-to-Label",
         "Label-to-Video",
-        "Composition Challenge",
         "Webcam / Clip Challenge",
     ],
     horizontal=True,
@@ -81,26 +87,29 @@ if mode == "Video-to-Label":
     with st.container(border=True):
         c_vid, c_q = st.columns([3, 2])
         with c_vid:
-            vp = resolve_video_path(target.rel_path)
+            vp = resolve_video_path(target.rel_path, data_root=active_root)
             if vp is not None:
                 st.video(str(vp))
             else:
-                word_hint = target.display_name.split("(")[-1].rstrip(")")
-                st.info(
-                    f"Video unavailable locally (`{target.rel_path}`). "
-                    f"Metadata hint: source word `{word_hint}`."
+                render_video_placeholder(
+                    title="Mystery Sign Clip",
+                    rel_path=target.rel_path,
+                    subtitle=(
+                        f"Clip duration: {target.duration_s or '?'} s | "
+                        "Connect your local ISLRTC folder in the sidebar to play this clip."
+                    ),
                 )
         with c_q:
             choice = st.selectbox("Which sign is shown?", SIGN_CLASSES)
             b1, b2 = st.columns(2)
-            if b1.button("Submit Answer", type="primary", use_container_width=True):
+            if b1.button("Submit Answer", type="primary", width="stretch"):
                 correct = choice == target.token
                 _record_score(correct)
                 if correct:
                     st.success(f"Correct! The sign is `{target.display_name}`.")
                 else:
                     st.error(
-                        f"Incorrect — you chose `{choice}`, but the sign is `{target.display_name}`."
+                        f"Incorrect — you chose `{choice}`, expected `{target.display_name}`."
                     )
                 st.caption(target.note)
                 log_learning_event(
@@ -112,7 +121,7 @@ if mode == "Video-to-Label":
                     learner_answer=choice,
                     is_correct=correct,
                 )
-            if b2.button("Next Question", use_container_width=True):
+            if b2.button("Next Question", width="stretch"):
                 st.session_state["quiz_v2l_target"] = random.choice(canonical)
                 st.rerun()
 
@@ -132,20 +141,21 @@ elif mode == "Label-to-Video":
         with opt_cols[idx]:
             with st.container(border=True):
                 st.markdown(f"**{labels[idx]}**")
-                vp = resolve_video_path(item.rel_path)
+                vp = resolve_video_path(item.rel_path, data_root=active_root)
                 if vp is not None:
                     st.video(str(vp))
                 else:
-                    st.info(
-                        f"Video unavailable locally.\n\nFile: `{item.rel_path}` "
-                        f"({item.duration_s or '?'} s)"
+                    render_video_placeholder(
+                        title=labels[idx],
+                        rel_path=item.rel_path,
+                        subtitle=f"Duration: {item.duration_s or '?'} s | Set video folder in sidebar to preview.",
                     )
 
     chosen_label = st.radio("Select the matching option:", labels, horizontal=True)
     chosen_item = options[labels.index(chosen_label)]
 
     b1, b2 = st.columns(2)
-    if b1.button("Submit Selection", type="primary", use_container_width=True):
+    if b1.button("Submit Selection", type="primary", width="stretch"):
         correct = chosen_item.token == target.token
         _record_score(correct)
         if correct:
@@ -165,7 +175,7 @@ elif mode == "Label-to-Video":
             learner_answer=chosen_item.token,
             is_correct=correct,
         )
-    if b2.button("New Label-to-Video Question", use_container_width=True):
+    if b2.button("New Label-to-Video Question", width="stretch"):
         picked_items = random.sample(canonical, k=3)
         st.session_state["quiz_l2v_options"] = picked_items
         st.session_state["quiz_l2v_target"] = random.choice(picked_items)
@@ -193,18 +203,18 @@ elif mode == "Composition Challenge":
 
         dcols = st.columns(7)
         for idx, tok in enumerate(SIGN_CLASSES):
-            if dcols[idx % 7].button(tok, key=f"qpad_{tok}", use_container_width=True):
+            if dcols[idx % 7].button(tok, key=f"qpad_{tok}", width="stretch"):
                 st.session_state["quiz_comp_tokens"].append(tok)
                 st.rerun()
 
         a1, a2, a3, a4 = st.columns(4)
-        if a1.button("Undo", use_container_width=True) and st.session_state["quiz_comp_tokens"]:
+        if a1.button("Undo", width="stretch") and st.session_state["quiz_comp_tokens"]:
             st.session_state["quiz_comp_tokens"].pop()
             st.rerun()
-        if a2.button("Clear", use_container_width=True):
+        if a2.button("Clear", width="stretch"):
             st.session_state["quiz_comp_tokens"] = []
             st.rerun()
-        if a3.button("Check Composition", type="primary", use_container_width=True):
+        if a3.button("Check Composition", type="primary", width="stretch"):
             tokens = st.session_state["quiz_comp_tokens"]
             if not tokens:
                 st.warning("Add at least one sign token before checking.")
@@ -234,7 +244,7 @@ elif mode == "Composition Challenge":
                     )
                 except ValueError as exc:
                     st.error(f"Invalid token sequence: {exc}")
-        if a4.button("Next Challenge", use_container_width=True):
+        if a4.button("Next Challenge", width="stretch"):
             st.session_state["quiz_comp_idx"] += 1
             st.session_state["quiz_comp_tokens"] = []
             st.rerun()
@@ -246,6 +256,10 @@ else:
 
     with st.container(border=True):
         st.subheader(f"Perform the sign for: **{target.display_name}**")
+        render_status_pill(
+            "CV Model Ready" if model_ok else "CV Model Not Trained Yet",
+            "green" if model_ok else "amber",
+        )
         st.caption(
             "Model predictions are logged separately from your own self-check so a camera/model mistake is not silently counted as a learner error."
         )
@@ -253,15 +267,28 @@ else:
         result = None
         c_cam, c_up = st.columns(2)
         with c_cam:
-            if st.button("Capture 2s Challenge Burst", type="primary", use_container_width=True):
+            if st.button(
+                "Capture 2s Challenge Burst",
+                type="primary",
+                width="stretch",
+                disabled=not model_ok,
+            ):
                 frames, err = capture_webcam_burst(duration_s=2.0)
                 if err:
                     st.error(err)
                 else:
                     result = predict_sign(frames)
         with c_up:
-            up = st.file_uploader("Or upload challenge clip", type=["mp4", "avi", "mov"])
-            if up is not None and st.button("Check Uploaded Challenge", use_container_width=True):
+            up = st.file_uploader(
+                "Or upload challenge clip",
+                type=["mp4", "avi", "mov"],
+                disabled=not model_ok,
+            )
+            if up is not None and st.button(
+                "Check Uploaded Challenge",
+                width="stretch",
+                disabled=not model_ok,
+            ):
                 result = predict_from_uploaded_video(up)
 
         if result is not None:

@@ -64,9 +64,9 @@ def render_prediction_feedback(result: dict, expected_sign: Optional[str] = None
     msg = result.get("message", "")
 
     if status == "model_missing":
-        st.warning(
-            "No trained model found (`models/numbers/best_model.joblib`). "
-            "Run `python -m src.numbers.dataset_builder` and `python -m src.numbers.train_model` first."
+        st.info(
+            "Trained CV model not loaded yet (`models/numbers/best_model.joblib`). "
+            "Train Member 2's pipeline (`dataset_builder` + `train_model`) to enable live recognition."
         )
         return
     if status == "no_hand":

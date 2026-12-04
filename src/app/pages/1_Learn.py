@@ -10,7 +10,14 @@ if str(_ROOT) not in sys.path:
 import streamlit as st
 
 from src.app.components.data_loader import get_lesson_catalog, resolve_video_path
-from src.app.components.ui_theme import apply_theme, render_hero, render_sidebar_controls
+from src.app.components.ui_theme import (
+    apply_theme,
+    get_active_data_root,
+    render_hero,
+    render_sidebar_controls,
+    render_status_pill,
+    render_video_placeholder,
+)
 
 st.set_page_config(page_title="Learn a Sign", page_icon="📘", layout="wide")
 apply_theme()
@@ -31,9 +38,8 @@ catalog = get_lesson_catalog(include_extra_numbers=include_extra)
 if "selected_lesson_token" not in st.session_state:
     st.session_state["selected_lesson_token"] = catalog[0].token
 
-# Quick-pick button grid for canonical 14 signs
 if not include_extra:
-    st.caption("Click any sign card to load its reference video:")
+    st.caption("Select any sign below:")
     cols = st.columns(7)
     for idx, item in enumerate(catalog):
         with cols[idx % 7]:
@@ -42,7 +48,12 @@ if not include_extra:
                 if st.session_state["selected_lesson_token"] == item.token
                 else "secondary"
             )
-            if st.button(item.token, key=f"learn_btn_{item.token}", use_container_width=True, type=btn_type):
+            if st.button(
+                item.token,
+                key=f"learn_btn_{item.token}",
+                width="stretch",
+                type=btn_type,
+            ):
                 st.session_state["selected_lesson_token"] = item.token
                 st.rerun()
     lesson = next(
@@ -58,20 +69,22 @@ st.divider()
 col_video, col_info = st.columns([3, 2])
 with col_video:
     with st.container(border=True):
-        video_path = resolve_video_path(lesson.rel_path)
+        video_path = resolve_video_path(lesson.rel_path, data_root=get_active_data_root())
         if video_path is not None:
             st.video(str(video_path))
         else:
-            st.warning(
-                f"Reference video not found locally at `{lesson.rel_path}`.\n\n"
-                "Set `ISL_DATA_ROOT` to your extracted ISLRTC folder to enable local playback."
+            render_video_placeholder(
+                title=f"Sign Reference: {lesson.display_name}",
+                rel_path=lesson.rel_path,
             )
 
 with col_info:
     with st.container(border=True):
         st.subheader(lesson.display_name)
-        badge_text = "Canonical Model Class" if lesson.is_canonical else "Composite ISLRTC Clip"
-        st.markdown(f'<span class="isl-badge">{badge_text}</span>', unsafe_allow_html=True)
+        render_status_pill(
+            "Canonical Model Class" if lesson.is_canonical else "Composite ISLRTC Clip",
+            "green" if lesson.is_canonical else "blue",
+        )
         st.write("")
         m1, m2 = st.columns(2)
         m1.metric("Duration", f"{lesson.duration_s:.2f} s" if lesson.duration_s is not None else "—")

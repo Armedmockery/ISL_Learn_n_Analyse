@@ -15,8 +15,10 @@ from src.app.components.event_logger import get_or_create_session_id, log_learni
 from src.app.components.inference_ui import capture_webcam_burst
 from src.app.components.ui_theme import (
     apply_theme,
+    is_model_ready,
     render_hero,
     render_sidebar_controls,
+    render_status_pill,
     render_token_strip,
 )
 from src.numbers import NumberSequenceRecognizer, SIGN_CLASSES, compose
@@ -43,6 +45,8 @@ with pcol2:
     if preset_choice != "Custom":
         target_num = int(preset_choice)
 
+model_ok = is_model_ready()
+
 col_left, col_right = st.columns(2)
 with col_left:
     with st.container(border=True):
@@ -51,23 +55,35 @@ with col_left:
 
         digit_cols = st.columns(5)
         for idx, tok in enumerate(SIGN_CLASSES[:10]):
-            if digit_cols[idx % 5].button(tok, key=f"pad_{tok}", use_container_width=True):
+            if digit_cols[idx % 5].button(tok, key=f"pad_{tok}", width="stretch"):
                 st.session_state["token_seq"].append(tok)
 
         place_cols = st.columns(4)
         for idx, tok in enumerate(SIGN_CLASSES[10:]):
-            if place_cols[idx].button(tok, key=f"pad_{tok}", use_container_width=True, type="secondary"):
+            if place_cols[idx].button(
+                tok, key=f"pad_{tok}", width="stretch", type="secondary"
+            ):
                 st.session_state["token_seq"].append(tok)
 
         b1, b2 = st.columns(2)
-        if b1.button("Undo Last", use_container_width=True) and st.session_state["token_seq"]:
+        if b1.button("Undo Last", width="stretch") and st.session_state["token_seq"]:
             st.session_state["token_seq"].pop()
-        if b2.button("Clear All", use_container_width=True):
+        if b2.button("Clear All", width="stretch"):
             st.session_state["token_seq"] = []
 
     with st.container(border=True):
-        st.subheader("Or Recognize via CV (`NumberSequenceRecognizer`)")
-        if st.button("Capture 2s Sign & Append", type="primary", use_container_width=True):
+        st.subheader("Or Recognize via CV")
+        render_status_pill(
+            "CV Model Ready" if model_ok else "CV Model Not Trained Yet",
+            "green" if model_ok else "amber",
+        )
+        st.write("")
+        if st.button(
+            "Capture 2s Sign & Append",
+            type="primary",
+            width="stretch",
+            disabled=not model_ok,
+        ):
             frames, err = capture_webcam_burst(duration_s=2.0)
             if err:
                 st.error(err)
@@ -86,11 +102,16 @@ with col_left:
                     st.warning(step["message"])
 
         seq_clips = st.file_uploader(
-            "Or upload ordered clips (one clip per sign)",
+            "Upload ordered clips (one clip per sign)",
             type=["mp4", "avi", "mov"],
             accept_multiple_files=True,
+            disabled=not model_ok,
         )
-        if seq_clips and st.button("Recognize Uploaded Sequence", use_container_width=True):
+        if seq_clips and st.button(
+            "Recognize Uploaded Sequence",
+            width="stretch",
+            disabled=not model_ok,
+        ):
             rec = NumberSequenceRecognizer()
             tokens = []
             try:
@@ -109,6 +130,9 @@ with col_left:
             finally:
                 rec.close()
             st.session_state["token_seq"] = tokens
+
+        if not model_ok:
+            st.caption("Use the Sign Token Keypad above, or train Member 2's CV model to unlock webcam recognition.")
 
 with col_right:
     with st.container(border=True):
@@ -129,7 +153,7 @@ with col_right:
                     st.info(
                         f"Current value is `{composed:,}`; target is `{int(target_num):,}`."
                     )
-                if st.button("Record Composition Attempt", type="primary", use_container_width=True):
+                if st.button("Record Composition Attempt", type="primary", width="stretch"):
                     saved = log_learning_event(
                         enabled=st.session_state.get("save_progress", False),
                         session_id=get_or_create_session_id(st.session_state),
@@ -143,9 +167,9 @@ with col_right:
                     if saved:
                         st.toast("Composition attempt saved!")
                     else:
-                        st.info("Enable 'Save anonymised progress locally' in the sidebar to record attempts.")
+                        st.info("Enable 'Save anonymised progress' in the sidebar to record attempts.")
             except ValueError as exc:
                 st.error(f"Invalid composition sequence: {exc}")
 
 with st.expander("Verified ISLRTC Composition Examples (`composition_tests.csv`)"):
-    st.dataframe(load_composition_tests(), use_container_width=True)
+    st.dataframe(load_composition_tests(), width="stretch")

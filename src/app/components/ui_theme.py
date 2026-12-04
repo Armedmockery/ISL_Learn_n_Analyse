@@ -3,63 +3,165 @@
 from __future__ import annotations
 
 import html
-from typing import Sequence
+from pathlib import Path
+from typing import Optional, Sequence
 
 import streamlit as st
 
 from src.app.components.event_logger import get_or_create_session_id
+from src.numbers import resolve_data_root
+from src.numbers.config import MODELS_NUMBERS_DIR
+
+ISLRTC_DRIVE_URL = (
+    "https://drive.google.com/drive/folders/1U-Pr4r1-cupgNOOq9NH_uTsQnPSVEKco"
+)
 
 _CUSTOM_CSS = """
 <style>
+/* Tighten default Streamlit top whitespace */
+.block-container {
+    padding-top: 1.6rem;
+    padding-bottom: 2.5rem;
+    max-width: 1220px;
+}
+
+/* Sidebar polish */
+section[data-testid="stSidebar"] {
+    border-right: 1px solid #E2E8F0;
+    background-color: #FFFFFF;
+}
+
+/* Hero banner */
 .isl-hero {
-    padding: 1.35rem 1.6rem;
-    border-radius: 14px;
-    background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(16, 185, 129, 0.12));
-    border: 1px solid rgba(120, 140, 180, 0.28);
-    margin-bottom: 1.1rem;
+    padding: 1.5rem 1.75rem;
+    border-radius: 16px;
+    background: linear-gradient(125deg, #EFF6FF 0%, #F0FDF4 55%, #ECFEFF 100%);
+    border: 1px solid #CBD5E1;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    margin-bottom: 1.35rem;
 }
 .isl-hero h1 {
     margin: 0 0 0.35rem 0;
-    font-size: 1.95rem;
-    line-height: 1.2;
+    font-size: 1.85rem;
+    font-weight: 700;
+    color: #0F172A;
+    letter-spacing: -0.02em;
 }
 .isl-hero p {
     margin: 0;
-    opacity: 0.9;
-    font-size: 1.02rem;
+    color: #334155;
+    font-size: 1.0rem;
+    line-height: 1.5;
 }
+
+/* Card & button polish */
+div[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 14px !important;
+    border-color: #E2E8F0 !important;
+    background-color: #FFFFFF;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+}
+.stButton > button {
+    border-radius: 10px;
+    font-weight: 600;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.stButton > button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.14);
+}
+
+/* Metric cards */
+div[data-testid="stMetric"] {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+}
+
+/* Token chips */
 .isl-token-strip {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.75rem 0.9rem;
-    border-radius: 10px;
-    background: rgba(128, 128, 128, 0.08);
-    border: 1px dashed rgba(128, 128, 128, 0.35);
-    margin: 0.5rem 0 0.9rem 0;
+    padding: 0.85rem 1rem;
+    border-radius: 12px;
+    background: #F8FAFC;
+    border: 1px dashed #CBD5E1;
+    margin: 0.5rem 0 1rem 0;
 }
 .isl-token-chip {
     display: inline-block;
-    padding: 0.28rem 0.7rem;
+    padding: 0.3rem 0.78rem;
     border-radius: 999px;
     font-weight: 600;
-    font-size: 0.95rem;
-    background: rgba(37, 99, 235, 0.18);
-    border: 1px solid rgba(37, 99, 235, 0.45);
+    font-size: 0.92rem;
+    color: #1E40AF;
+    background: #DBEAFE;
+    border: 1px solid #93C5FD;
 }
 .isl-token-arrow {
-    opacity: 0.65;
+    color: #64748B;
     font-weight: 600;
 }
-.isl-badge {
-    display: inline-block;
-    padding: 0.18rem 0.55rem;
+
+/* Status pills */
+.isl-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.68rem;
     border-radius: 999px;
     font-size: 0.8rem;
     font-weight: 600;
-    background: rgba(16, 185, 129, 0.15);
-    border: 1px solid rgba(16, 185, 129, 0.4);
+}
+.isl-pill-green {
+    color: #065F46;
+    background: #D1FAE5;
+    border: 1px solid #A7F3D0;
+}
+.isl-pill-blue {
+    color: #1E40AF;
+    background: #DBEAFE;
+    border: 1px solid #BFDBFE;
+}
+.isl-pill-amber {
+    color: #92400E;
+    background: #FEF3C7;
+    border: 1px solid #FDE68A;
+}
+
+/* Clean 16:9 video placeholder when raw Drive videos aren't connected yet */
+.isl-video-placeholder {
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #0F172A 0%, #1E293B 100%);
+    color: #F8FAFC;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 1.5rem;
+    border: 1px solid #334155;
+}
+.isl-video-placeholder .isl-vp-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+}
+.isl-video-placeholder .isl-vp-sub {
+    font-size: 0.9rem;
+    color: #CBD5E1;
+    max-width: 440px;
+    line-height: 1.45;
+}
+.isl-video-placeholder code {
+    background: rgba(255, 255, 255, 0.12);
+    color: #93C5FD;
+    padding: 0.12rem 0.4rem;
+    border-radius: 6px;
 }
 </style>
 """
@@ -68,6 +170,19 @@ _CUSTOM_CSS = """
 def apply_theme() -> None:
     """Inject consistent custom CSS into the current Streamlit page."""
     st.markdown(_CUSTOM_CSS, unsafe_allow_html=True)
+
+
+def get_active_data_root() -> Path:
+    """Return user-configured dataset path from session state, or default resolution."""
+    custom = st.session_state.get("custom_data_root", "").strip()
+    if custom:
+        return Path(custom).expanduser()
+    return resolve_data_root()
+
+
+def is_model_ready() -> bool:
+    """Return True if a trained Numbers CV model exists on disk."""
+    return (MODELS_NUMBERS_DIR / "best_model.joblib").exists()
 
 
 def render_hero(title: str, subtitle: str) -> None:
@@ -85,10 +200,42 @@ def render_hero(title: str, subtitle: str) -> None:
     )
 
 
+def render_status_pill(text: str, tone: str = "blue") -> None:
+    """Render a compact pill badge ('green', 'blue', or 'amber')."""
+    cls = {
+        "green": "isl-pill isl-pill-green",
+        "amber": "isl-pill isl-pill-amber",
+    }.get(tone, "isl-pill isl-pill-blue")
+    st.markdown(f'<span class="{cls}">{html.escape(text)}</span>', unsafe_allow_html=True)
+
+
+def render_video_placeholder(
+    title: str,
+    rel_path: str,
+    subtitle: Optional[str] = None,
+) -> None:
+    """Render a clean dark media card instead of a loud warning banner."""
+    sub = subtitle or (
+        "Connect your downloaded ISLRTC folder in the left sidebar to stream this clip locally."
+    )
+    st.markdown(
+        f"""
+        <div class="isl-video-placeholder">
+            <div class="isl-vp-title">{html.escape(title)}</div>
+            <div class="isl-vp-sub">
+                {html.escape(sub)}<br/><br/>
+                Expected clip: <code>{html.escape(rel_path)}</code>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 def render_token_strip(tokens: Sequence[str]) -> None:
     """Render a visual chip sequence for composed ISL number tokens."""
     if not tokens:
-        st.caption("No tokens selected yet. Use the keypad or recognition controls to build a number.")
+        st.caption("No tokens selected yet. Tap signs on the keypad or use recognition.")
         return
     parts: list[str] = []
     for idx, tok in enumerate(tokens):
@@ -99,15 +246,38 @@ def render_token_strip(tokens: Sequence[str]) -> None:
 
 
 def render_sidebar_controls() -> None:
-    """Render consistent privacy toggle and session info across all pages."""
+    """Render dataset folder selector, privacy toggle, and status in the sidebar."""
     with st.sidebar:
-        st.header("Privacy & Session")
+        st.subheader("Workspace Setup")
+        default_root = str(resolve_data_root())
+        if "custom_data_root" not in st.session_state:
+            st.session_state["custom_data_root"] = default_root if Path(default_root).exists() else ""
+
+        st.session_state["custom_data_root"] = st.text_input(
+            "Local ISLRTC Video Folder",
+            value=st.session_state["custom_data_root"],
+            placeholder=r"e.g. D:\Datasets\ISL_Dataset",
+            help="Paste the folder containing Numbers/ and Z/Zero.mp4 (optional for metadata/quiz mode).",
+        )
+
+        active_root = get_active_data_root()
+        vid_ok = active_root.exists() and (active_root / "Numbers").exists()
+        model_ok = is_model_ready()
+        st.caption(
+            f"Videos: {'Connected' if vid_ok else 'Metadata-only'}  |  "
+            f"CV Model: {'Ready' if model_ok else 'Not trained'}"
+        )
+        if not vid_ok:
+            st.caption(f"[Open ISLRTC Drive Dataset]({ISLRTC_DRIVE_URL})")
+
+        st.divider()
+        st.subheader("Privacy & Session")
         if "save_progress" not in st.session_state:
             st.session_state["save_progress"] = False
-        st.session_state["save_progress"] = st.checkbox(
-            "Save anonymised progress locally",
+        st.session_state["save_progress"] = st.toggle(
+            "Save anonymised progress",
             value=st.session_state["save_progress"],
-            help="Logs derived predictions & quiz outcomes to data/analytics/learning_events.csv (never raw webcam video).",
+            help="Saves quiz & practice outcomes locally to data/analytics/learning_events.csv (never raw video).",
         )
         sid = get_or_create_session_id(st.session_state)
         st.caption(f"Session ID: `{sid}`")
@@ -115,10 +285,9 @@ def render_sidebar_controls() -> None:
         if "quiz_total" in st.session_state and st.session_state["quiz_total"] > 0:
             score = st.session_state.get("quiz_score", 0)
             total = st.session_state["quiz_total"]
-            st.metric("Session Quiz Score", f"{score} / {total}")
+            st.metric("Quiz Score", f"{score} / {total}")
 
         st.divider()
         st.caption(
-            "Source: ISLRTC Indian Sign Language Dictionary (Govt. of India). "
-            "Educational prototype — not a certified ISL assessment."
+            "Dataset: ISLRTC (Govt. of India). Educational prototype — not a certified ISL assessment."
         )

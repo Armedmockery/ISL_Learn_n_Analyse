@@ -11,7 +11,11 @@ if str(_ROOT) not in sys.path:
 import streamlit as st
 
 from src.app.components.data_loader import load_composition_tests
-from src.app.components.event_logger import get_or_create_session_id, log_learning_event
+from src.app.components.event_logger import (
+    get_or_create_session_id,
+    log_learning_event,
+    next_attempt_number,
+)
 from src.app.components.inference_ui import capture_webcam_burst
 from src.app.components.ui_theme import (
     apply_theme,
@@ -154,6 +158,7 @@ with col_right:
                         f"Current value is `{composed:,}`; target is `{int(target_num):,}`."
                     )
                 if st.button("Record Composition Attempt", type="primary", width="stretch"):
+                    attempt_no = next_attempt_number(st.session_state, f"comp_builder_{int(target_num)}")
                     saved = log_learning_event(
                         enabled=st.session_state.get("save_progress", False),
                         session_id=get_or_create_session_id(st.session_state),
@@ -163,6 +168,7 @@ with col_right:
                         learner_answer=",".join(tokens),
                         model_prediction=str(composed),
                         is_correct=matched,
+                        attempt_number=attempt_no,
                     )
                     if saved:
                         st.toast("Composition attempt saved!")

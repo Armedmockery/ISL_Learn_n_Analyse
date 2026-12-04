@@ -57,6 +57,17 @@ with c4:
         st.caption("Test yourself across Video, Label, Composition, and Webcam modes.")
         st.page_link("pages/4_Quiz.py", label="Take Quiz", icon="📝")
 
+with st.container(border=True):
+    d1, d2 = st.columns([3, 1])
+    with d1:
+        st.markdown("### 5. Integrated Analytics Dashboard & Learner Progress")
+        st.caption(
+            "Inspect whole-dataset EDA (Member 1), Numbers CV evaluation (Member 2), number-composition audits, and consented learning analytics (Members 3 & 4)."
+        )
+    with d2:
+        st.page_link("pages/6_Dashboard.py", label="Open Analytics Dashboard", icon="📊")
+        st.page_link("pages/5_Progress.py", label="View My Progress", icon="📈")
+
 st.divider()
 col_rules, col_status = st.columns([3, 2])
 

@@ -37,6 +37,20 @@ def get_or_create_session_id(session_state: Any) -> str:
     return str(session_state["learner_session_id"])
 
 
+def next_attempt_number(session_state: Any, attempt_key: str) -> int:
+    """Increment and return the 1-based attempt counter for a given task key."""
+    counters = session_state.setdefault("_attempt_counters", {})
+    counters[attempt_key] = int(counters.get(attempt_key, 0)) + 1
+    return counters[attempt_key]
+
+
+def reset_attempt_counter(session_state: Any, attempt_key: str) -> None:
+    """Reset the attempt counter when advancing to a new question/target."""
+    counters = session_state.get("_attempt_counters")
+    if isinstance(counters, dict):
+        counters.pop(attempt_key, None)
+
+
 def log_learning_event(
     enabled: bool,
     session_id: str,

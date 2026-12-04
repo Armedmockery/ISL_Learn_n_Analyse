@@ -11,7 +11,12 @@ if str(_ROOT) not in sys.path:
 import streamlit as st
 
 from src.app.components.data_loader import get_lesson_catalog, resolve_video_path
-from src.app.components.event_logger import get_or_create_session_id, log_learning_event
+from src.app.components.event_logger import (
+    get_or_create_session_id,
+    log_learning_event,
+    next_attempt_number,
+    reset_attempt_counter,
+)
 from src.app.components.inference_ui import (
     capture_webcam_burst,
     predict_from_uploaded_video,
@@ -112,6 +117,7 @@ if mode == "Video-to-Label":
                         f"Incorrect — you chose `{choice}`, expected `{target.display_name}`."
                     )
                 st.caption(target.note)
+                attempt_no = next_attempt_number(st.session_state, f"v2l_{target.token}")
                 log_learning_event(
                     enabled=st.session_state.get("save_progress", False),
                     session_id=get_or_create_session_id(st.session_state),
@@ -120,8 +126,10 @@ if mode == "Video-to-Label":
                     expected_answer=target.token,
                     learner_answer=choice,
                     is_correct=correct,
+                    attempt_number=attempt_no,
                 )
             if b2.button("Next Question", width="stretch"):
+                reset_attempt_counter(st.session_state, f"v2l_{target.token}")
                 st.session_state["quiz_v2l_target"] = random.choice(canonical)
                 st.rerun()
 
@@ -166,6 +174,7 @@ elif mode == "Label-to-Video":
                 f"Not quite — {chosen_label} is `{chosen_item.display_name}`. "
                 f"The matching sign was **{right_label}**."
             )
+        attempt_no = next_attempt_number(st.session_state, f"l2v_{target.token}")
         log_learning_event(
             enabled=st.session_state.get("save_progress", False),
             session_id=get_or_create_session_id(st.session_state),
@@ -174,8 +183,10 @@ elif mode == "Label-to-Video":
             expected_answer=target.token,
             learner_answer=chosen_item.token,
             is_correct=correct,
+            attempt_number=attempt_no,
         )
     if b2.button("New Label-to-Video Question", width="stretch"):
+        reset_attempt_counter(st.session_state, f"l2v_{target.token}")
         picked_items = random.sample(canonical, k=3)
         st.session_state["quiz_l2v_options"] = picked_items
         st.session_state["quiz_l2v_target"] = random.choice(picked_items)
@@ -233,6 +244,7 @@ elif mode == "Composition Challenge":
                             f"`{tokens}` composes to **{val:,}**, expected **{target_val:,}**. "
                             f"Hint: try `{expected_tokens}`."
                         )
+                    attempt_no = next_attempt_number(st.session_state, f"comp_quiz_{target_val}")
                     log_learning_event(
                         enabled=st.session_state.get("save_progress", False),
                         session_id=get_or_create_session_id(st.session_state),
@@ -241,10 +253,12 @@ elif mode == "Composition Challenge":
                         expected_answer=str(target_val),
                         learner_answer=",".join(tokens),
                         is_correct=correct,
+                        attempt_number=attempt_no,
                     )
                 except ValueError as exc:
                     st.error(f"Invalid token sequence: {exc}")
         if a4.button("Next Challenge", width="stretch"):
+            reset_attempt_counter(st.session_state, f"comp_quiz_{target_val}")
             st.session_state["quiz_comp_idx"] += 1
             st.session_state["quiz_comp_tokens"] = []
             st.rerun()
@@ -292,31 +306,45 @@ else:
                 result = predict_from_uploaded_video(up)
 
         if result is not None:
-            st.divider()
-            render_prediction_feedback(result, expected_sign=target.token)
+            st.session_state["quiz_cam_last_result"] = result
             if result.get("status") == "success":
                 _record_score(result.get("predicted_sign") == target.token)
+
+        pending_res = st.session_state.get("quiz_cam_last_result")
+        if pending_res is not None:
+            st.divider()
+            render_prediction_feedback(pending_res, expected_sign=target.token)
             self_confirm = st.radio(
                 "Self-check: did you perform the target sign accurately?",
                 ["Yes", "No", "Unsure"],
                 horizontal=True,
+                key="quiz_cam_self_confirm",
             )
-            log_learning_event(
-                enabled=st.session_state.get("save_progress", False),
-                session_id=get_or_create_session_id(st.session_state),
-                event_type="quiz",
-                question_type="webcam_challenge",
-                expected_answer=target.token,
-                learner_answer=self_confirm,
-                model_prediction=result.get("predicted_sign") or "",
-                model_confidence=result.get("confidence"),
-                model_status=result.get("status", ""),
-                is_correct=(
-                    (result.get("predicted_sign") == target.token)
-                    if result.get("status") == "success"
-                    else None
-                ),
-            )
+            if st.button("Save Challenge Attempt", type="primary"):
+                attempt_no = next_attempt_number(st.session_state, f"cam_quiz_{target.token}")
+                saved = log_learning_event(
+                    enabled=st.session_state.get("save_progress", False),
+                    session_id=get_or_create_session_id(st.session_state),
+                    event_type="quiz",
+                    question_type="webcam_challenge",
+                    expected_answer=target.token,
+                    learner_answer=self_confirm,
+                    model_prediction=pending_res.get("predicted_sign") or "",
+                    model_confidence=pending_res.get("confidence"),
+                    model_status=pending_res.get("status", ""),
+                    is_correct=(
+                        (pending_res.get("predicted_sign") == target.token)
+                        if pending_res.get("status") == "success"
+                        else None
+                    ),
+                    attempt_number=attempt_no,
+                )
+                if saved:
+                    st.toast("Challenge attempt saved!")
+                else:
+                    st.info("Enable 'Save anonymised progress' in the sidebar to record attempts.")
         if st.button("New Target Sign"):
+            reset_attempt_counter(st.session_state, f"cam_quiz_{target.token}")
+            st.session_state.pop("quiz_cam_last_result", None)
             st.session_state["quiz_cam_target"] = random.choice(canonical)
             st.rerun()

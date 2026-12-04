@@ -20,9 +20,9 @@ _CUSTOM_CSS = """
 <style>
 /* Tighten default Streamlit top whitespace */
 .block-container {
-    padding-top: 1.6rem;
-    padding-bottom: 2.5rem;
-    max-width: 1220px;
+    padding-top: 1.5rem;
+    padding-bottom: 2.75rem;
+    max-width: 1280px;
 }
 
 /* Sidebar polish */
@@ -33,11 +33,11 @@ section[data-testid="stSidebar"] {
 
 /* Hero banner */
 .isl-hero {
-    padding: 1.5rem 1.75rem;
+    padding: 1.5rem 1.85rem;
     border-radius: 16px;
     background: linear-gradient(125deg, #EFF6FF 0%, #F0FDF4 55%, #ECFEFF 100%);
     border: 1px solid #CBD5E1;
-    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.05);
     margin-bottom: 1.35rem;
 }
 .isl-hero h1 {
@@ -51,7 +51,7 @@ section[data-testid="stSidebar"] {
     margin: 0;
     color: #334155;
     font-size: 1.0rem;
-    line-height: 1.5;
+    line-height: 1.55;
 }
 
 /* Card & button polish */
@@ -59,7 +59,7 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
     border-radius: 14px !important;
     border-color: #E2E8F0 !important;
     background-color: #FFFFFF;
-    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
 }
 .stButton > button {
     border-radius: 10px;
@@ -73,10 +73,44 @@ div[data-testid="stVerticalBlockBorderWrapper"] {
 
 /* Metric cards */
 div[data-testid="stMetric"] {
+    background: linear-gradient(180deg, #FFFFFF 0%, #F8FAFC 100%);
+    border: 1px solid #E2E8F0;
+    border-top: 3px solid #2563EB;
+    border-radius: 12px;
+    padding: 0.85rem 1.05rem;
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+}
+
+/* Modern pill tabs for dashboard navigation */
+button[data-baseweb="tab"] {
+    border-radius: 10px 10px 0 0 !important;
+    padding: 0.55rem 1.05rem !important;
+    font-weight: 600 !important;
+    color: #475569 !important;
+}
+button[data-baseweb="tab"][aria-selected="true"] {
+    color: #1D4ED8 !important;
+    background-color: #EFF6FF !important;
+}
+
+/* Data-source banner inside dashboard tabs */
+.isl-source-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.65rem 1rem;
+    border-radius: 10px;
     background: #F8FAFC;
     border: 1px solid #E2E8F0;
-    border-radius: 12px;
-    padding: 0.75rem 1rem;
+    border-left: 4px solid #2563EB;
+    margin-bottom: 1rem;
+    font-size: 0.88rem;
+    color: #334155;
+}
+.isl-source-banner strong {
+    color: #0F172A;
 }
 
 /* Token chips */
@@ -207,6 +241,19 @@ def render_status_pill(text: str, tone: str = "blue") -> None:
         "amber": "isl-pill isl-pill-amber",
     }.get(tone, "isl-pill isl-pill-blue")
     st.markdown(f'<span class="{cls}">{html.escape(text)}</span>', unsafe_allow_html=True)
+
+
+def render_source_banner(source_label: str, scope_note: str) -> None:
+    """Display clear data-source attribution inside each dashboard analytical tab."""
+    st.markdown(
+        f"""
+        <div class="isl-source-banner">
+            <div><strong>Data Source:</strong> {html.escape(source_label)}</div>
+            <div>{html.escape(scope_note)}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_video_placeholder(

@@ -10,7 +10,11 @@ if str(_ROOT) not in sys.path:
 import streamlit as st
 
 from src.app.components.data_loader import get_lesson_catalog, resolve_video_path
-from src.app.components.event_logger import get_or_create_session_id, log_learning_event
+from src.app.components.event_logger import (
+    get_or_create_session_id,
+    log_learning_event,
+    next_attempt_number,
+)
 from src.app.components.inference_ui import (
     capture_webcam_burst,
     predict_from_uploaded_video,
@@ -119,6 +123,7 @@ with col_cam:
         if result is not None:
             st.divider()
             render_prediction_feedback(result, expected_sign=target.token)
+            attempt_no = next_attempt_number(st.session_state, f"practice_{target.token}")
             log_learning_event(
                 enabled=st.session_state.get("save_progress", False),
                 session_id=get_or_create_session_id(st.session_state),
@@ -134,4 +139,5 @@ with col_cam:
                     if result.get("status") == "success"
                     else None
                 ),
+                attempt_number=attempt_no,
             )

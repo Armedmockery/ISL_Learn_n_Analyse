@@ -9,6 +9,7 @@ if str(_ROOT) not in sys.path:
 
 import streamlit as st
 
+from src.analytics.learning_metrics import compute_learning_analytics
 from src.app.components.event_logger import clear_learning_events, load_learning_events
 from src.app.components.ui_theme import (
     apply_theme,
@@ -39,25 +40,21 @@ if df.empty:
         st.caption(
             "Turn on **Save anonymised progress** in the sidebar, then complete a quiz or number-composition check to see your activity here."
         )
+        st.page_link("pages/6_Dashboard.py", label="Open Full Analytics Dashboard", icon="📊")
 else:
+    summary = compute_learning_analytics(df)
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Total Recorded Attempts", len(df))
-
-    quiz_df = df[df["event_type"] == "quiz"]
-    has_scored = not quiz_df.empty and quiz_df["is_correct"].notna().any()
-    acc = quiz_df["is_correct"].dropna().astype(bool).mean() * 100 if has_scored else 0.0
-    c2.metric("Quiz Attempts", len(quiz_df))
-    c3.metric("Quiz Accuracy", f"{acc:.1f}%")
-
-    comp_df = df[df["event_type"] == "composition"]
-    c4.metric("Composition Checks", len(comp_df))
+    c1.metric("Total Recorded Attempts", summary.total_events)
+    c2.metric("Quiz Attempts", summary.quiz_attempts)
+    c3.metric("Quiz Accuracy", f"{summary.quiz_accuracy_pct:.1f}%")
+    c4.metric("Composition Checks", summary.composition_attempts)
 
     st.divider()
     col_chart, col_actions = st.columns([3, 1])
     with col_chart:
         with st.container(border=True):
             st.subheader("Activity by Type")
-            counts = df["event_type"].value_counts()
+            counts = summary.normalized_df["event_type"].value_counts()
             st.bar_chart(counts)
     with col_actions:
         with st.container(border=True):
@@ -74,6 +71,7 @@ else:
                 clear_learning_events()
                 st.success("Cleared local progress log.")
                 st.rerun()
+            st.page_link("pages/6_Dashboard.py", label="Open Full Analytics Dashboard", icon="📊")
 
     st.subheader("Recent Attempts")
     st.dataframe(df.sort_values("timestamp_utc", ascending=False), width="stretch")

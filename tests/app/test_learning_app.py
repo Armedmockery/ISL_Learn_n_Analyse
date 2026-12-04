@@ -1,7 +1,12 @@
 """Unit tests for the Module 3 Learning Application."""
 
 from src.app.components.data_loader import get_lesson_catalog
-from src.app.components.event_logger import load_learning_events, log_learning_event
+from src.app.components.event_logger import (
+    load_learning_events,
+    log_learning_event,
+    next_attempt_number,
+    reset_attempt_counter,
+)
 from src.numbers import SIGN_CLASSES, compose
 
 
@@ -37,3 +42,11 @@ def test_event_logger_respects_consent(tmp_path):
     df = load_learning_events(log_path)
     assert len(df) == 1
     assert df.iloc[0]["expected_answer"] == "5"
+
+
+def test_attempt_counter_increments_and_resets():
+    state = {}
+    assert next_attempt_number(state, "v2l_5") == 1
+    assert next_attempt_number(state, "v2l_5") == 2
+    reset_attempt_counter(state, "v2l_5")
+    assert next_attempt_number(state, "v2l_5") == 1

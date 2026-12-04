@@ -56,3 +56,32 @@ To reproduce the notebooks:
 
 Outputs: `data/metadata/` (manifests), `reports/tables/` and `reports/figures/`.
 Findings: `reports/findings.md`.
+
+## Running the Learning App & Analytics Dashboard (Parts C & D)
+
+1. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+2. *(Optional)* Connect your downloaded ISLRTC dataset folder:
+   ```powershell
+   $env:ISL_DATA_ROOT = "D:\Datasets\ISL_Dataset"
+   ```
+3. *(Optional)* To enable live CV predictions & Model Evaluation charts, run Member 2's pipeline:
+   ```bash
+   python -m src.numbers.dataset_builder --label-mode canonical14 --sample-fps 10.0 --download-landmarker
+   python -m src.numbers.train_model
+   python -m src.numbers.evaluate_model
+   ```
+4. Launch the integrated Streamlit application:
+   ```bash
+   streamlit run src/app/Home.py
+   ```
+   Open **6_Dashboard** in the sidebar (or from the Home card) to view the 5 analytical tabs: **Dataset Explorer**, **Numbers Dataset**, **Model Evaluation**, **Number Composition**, and **Learning Analytics**.
+
+5. Run the automated test suite:
+   ```bash
+   pytest -v
+   ```
+
+Additional technical documentation is available in [docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md) and [docs/EVENT_SCHEMA.md](docs/EVENT_SCHEMA.md).

@@ -1,4 +1,4 @@
-"""Practice page: perform a sign via webcam or clip upload and inspect model feedback."""
+"""Practice page: perform a sign in front of the live webcam and inspect feedback."""
 
 import sys
 from pathlib import Path
@@ -14,11 +14,11 @@ from src.app.components.event_logger import (
     get_or_create_session_id,
     log_learning_event,
     next_attempt_number,
+    reset_attempt_counter,
 )
 from src.app.components.inference_ui import (
-    capture_webcam_burst,
-    predict_from_uploaded_video,
     render_prediction_feedback,
+    run_live_camera_session,
 )
 from src.app.components.ui_theme import (
     apply_theme,
@@ -29,14 +29,13 @@ from src.app.components.ui_theme import (
     render_status_pill,
     render_video_placeholder,
 )
-from src.numbers import predict_sign
 
 st.set_page_config(page_title="Practice a Sign", page_icon="🎥", layout="wide")
 apply_theme()
 render_sidebar_controls()
 render_hero(
-    "2. Practice with Recognition Feedback",
-    "Watch the reference sign on the left, perform it via webcam or uploaded clip on the right, and review model confidence.",
+    "2. Live Camera Practice",
+    "Watch the reference sign on the left, turn on your live camera on the right, and perform the sign in real time.",
 )
 
 canonical = get_lesson_catalog(include_extra_numbers=False)
@@ -49,6 +48,11 @@ target = st.selectbox(
     index=default_idx,
     format_func=lambda x: x.display_name,
 )
+
+if st.session_state.get("practice_last_target") != target.token:
+    st.session_state["practice_last_target"] = target.token
+    st.session_state.pop("practice_last_result", None)
+    reset_attempt_counter(st.session_state, f"practice_{target.token}")
 
 model_ok = is_model_ready()
 
@@ -69,50 +73,22 @@ with col_ref:
 
 with col_cam:
     with st.container(border=True):
-        st.subheader("Your Practice Attempt")
+        st.subheader("Live Camera Practice")
         render_status_pill(
             "CV Model Ready" if model_ok else "CV Model Not Trained Yet",
             "green" if model_ok else "amber",
         )
-        st.write("")
+        st.caption("Keep your hand clearly visible and well lit. Turn on Live Camera and perform the sign.")
 
-        tab_cam, tab_up = st.tabs(["Webcam Burst (2s)", "Upload Video Clip"])
-
-        result = None
-        with tab_cam:
-            st.caption("Keep your hand centered with steady lighting, then press Capture.")
-            cam_idx = st.number_input("Camera index", min_value=0, max_value=5, value=0, step=1)
-            if st.button(
-                "Capture 2s Practice Burst",
-                type="primary",
-                width="stretch",
+        c_tog, c_idx = st.columns([2, 1])
+        with c_tog:
+            live_on = st.toggle(
+                "Start Live Camera",
+                key="practice_live_cam",
                 disabled=not model_ok,
-            ):
-                with st.spinner("Recording 2 seconds from webcam..."):
-                    frames, err = capture_webcam_burst(camera_index=int(cam_idx), duration_s=2.0)
-                if err:
-                    st.error(err)
-                else:
-                    st.image(
-                        frames[len(frames) // 2],
-                        caption="Middle captured frame",
-                        width="stretch",
-                    )
-                    result = predict_sign(frames)
-
-        with tab_up:
-            clip = st.file_uploader(
-                "Upload a short signing clip (.mp4, .avi, .mov)",
-                type=["mp4", "avi", "mov"],
             )
-            if clip is not None and st.button(
-                "Analyze Uploaded Clip",
-                type="primary",
-                width="stretch",
-                disabled=not model_ok,
-            ):
-                with st.spinner("Extracting hand landmarks and predicting..."):
-                    result = predict_from_uploaded_video(clip)
+        with c_idx:
+            cam_idx = st.number_input("Camera", min_value=0, max_value=5, value=0, step=1)
 
         if not model_ok:
             st.caption(
@@ -120,24 +96,39 @@ with col_cam:
                 "and `python -m src.numbers.train_model --allow-single-video-prototype`."
             )
 
-        if result is not None:
-            st.divider()
-            render_prediction_feedback(result, expected_sign=target.token)
-            attempt_no = next_attempt_number(st.session_state, f"practice_{target.token}")
-            log_learning_event(
-                enabled=st.session_state.get("save_progress", False),
-                session_id=get_or_create_session_id(st.session_state),
-                event_type="practice",
-                question_type="single_sign",
-                expected_answer=target.token,
-                learner_answer=target.token,
-                model_prediction=result.get("predicted_sign") or "",
-                model_confidence=result.get("confidence"),
-                model_status=result.get("status", ""),
-                is_correct=(
-                    (result.get("predicted_sign") == target.token)
-                    if result.get("status") == "success"
-                    else None
-                ),
-                attempt_number=attempt_no,
+        if live_on and model_ok:
+            run_live_camera_session(
+                toggle_key="practice_live_cam",
+                result_state_key="practice_last_result",
+                camera_index=int(cam_idx),
+                expected_sign=target.token,
+                sequence_mode=False,
             )
+
+        last_res = st.session_state.get("practice_last_result")
+        if last_res is not None and not live_on:
+            st.divider()
+            render_prediction_feedback(last_res, expected_sign=target.token)
+            if st.button("Save Practice Attempt", type="primary", width="stretch"):
+                attempt_no = next_attempt_number(st.session_state, f"practice_{target.token}")
+                saved = log_learning_event(
+                    enabled=st.session_state.get("save_progress", False),
+                    session_id=get_or_create_session_id(st.session_state),
+                    event_type="practice",
+                    question_type="single_sign",
+                    expected_answer=target.token,
+                    learner_answer=target.token,
+                    model_prediction=last_res.get("predicted_sign") or "",
+                    model_confidence=last_res.get("confidence"),
+                    model_status=last_res.get("status", ""),
+                    is_correct=(
+                        (last_res.get("predicted_sign") == target.token)
+                        if last_res.get("status") == "success"
+                        else None
+                    ),
+                    attempt_number=attempt_no,
+                )
+                if saved:
+                    st.toast("Practice attempt saved!")
+                else:
+                    st.info("Enable 'Save anonymised progress' in the sidebar to record attempts.")

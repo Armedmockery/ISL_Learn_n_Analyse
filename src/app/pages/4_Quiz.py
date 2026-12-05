@@ -1,4 +1,4 @@
-"""Quiz page: test sign recognition and number composition across 4 modes."""
+"""Quiz page: test sign recognition and number composition across 4 live modes."""
 
 import random
 import sys
@@ -18,9 +18,8 @@ from src.app.components.event_logger import (
     reset_attempt_counter,
 )
 from src.app.components.inference_ui import (
-    capture_webcam_burst,
-    predict_from_uploaded_video,
     render_prediction_feedback,
+    run_live_camera_session,
 )
 from src.app.components.ui_theme import (
     apply_theme,
@@ -32,7 +31,7 @@ from src.app.components.ui_theme import (
     render_token_strip,
     render_video_placeholder,
 )
-from src.numbers import SIGN_CLASSES, compose, predict_sign
+from src.numbers import SIGN_CLASSES, compose
 
 st.set_page_config(page_title="ISL Quiz", page_icon="📝", layout="wide")
 apply_theme()
@@ -45,7 +44,7 @@ if "quiz_total" not in st.session_state:
 render_sidebar_controls()
 render_hero(
     "4. ISL Numbers Quiz",
-    "Challenge yourself across Video-to-Label, Label-to-Video, Number Composition, and Webcam/Clip tasks.",
+    "Challenge yourself across Composition, Video-to-Label, Label-to-Video, and Live Camera tasks.",
 )
 
 sc1, sc2, sc3, sc4 = st.columns(4)
@@ -72,7 +71,7 @@ mode = st.radio(
         "Composition Challenge",
         "Video-to-Label",
         "Label-to-Video",
-        "Webcam / Clip Challenge",
+        "Live Camera Challenge",
     ],
     horizontal=True,
 )
@@ -275,43 +274,31 @@ else:
             "green" if model_ok else "amber",
         )
         st.caption(
-            "Model predictions are logged separately from your own self-check so a camera/model mistake is not silently counted as a learner error."
+            "Turn on Live Camera and perform the sign directly—no video upload required. "
+            "Model predictions are logged separately from your self-check."
         )
 
-        result = None
-        c_cam, c_up = st.columns(2)
-        with c_cam:
-            if st.button(
-                "Capture 2s Challenge Burst",
-                type="primary",
-                width="stretch",
-                disabled=not model_ok,
-            ):
-                frames, err = capture_webcam_burst(duration_s=2.0)
-                if err:
-                    st.error(err)
-                else:
-                    result = predict_sign(frames)
-        with c_up:
-            up = st.file_uploader(
-                "Or upload challenge clip",
-                type=["mp4", "avi", "mov"],
+        c_tog, c_idx = st.columns([2, 1])
+        with c_tog:
+            live_quiz_on = st.toggle(
+                "Start Live Camera",
+                key="quiz_live_cam",
                 disabled=not model_ok,
             )
-            if up is not None and st.button(
-                "Check Uploaded Challenge",
-                width="stretch",
-                disabled=not model_ok,
-            ):
-                result = predict_from_uploaded_video(up)
+        with c_idx:
+            cam_idx = st.number_input("Camera", min_value=0, max_value=5, value=0, step=1)
 
-        if result is not None:
-            st.session_state["quiz_cam_last_result"] = result
-            if result.get("status") == "success":
-                _record_score(result.get("predicted_sign") == target.token)
+        if live_quiz_on and model_ok:
+            run_live_camera_session(
+                toggle_key="quiz_live_cam",
+                result_state_key="quiz_cam_last_result",
+                camera_index=int(cam_idx),
+                expected_sign=target.token,
+                sequence_mode=False,
+            )
 
         pending_res = st.session_state.get("quiz_cam_last_result")
-        if pending_res is not None:
+        if pending_res is not None and not live_quiz_on:
             st.divider()
             render_prediction_feedback(pending_res, expected_sign=target.token)
             self_confirm = st.radio(
@@ -321,6 +308,13 @@ else:
                 key="quiz_cam_self_confirm",
             )
             if st.button("Save Challenge Attempt", type="primary"):
+                is_match = (
+                    (pending_res.get("predicted_sign") == target.token)
+                    if pending_res.get("status") == "success"
+                    else None
+                )
+                if is_match is not None:
+                    _record_score(is_match)
                 attempt_no = next_attempt_number(st.session_state, f"cam_quiz_{target.token}")
                 saved = log_learning_event(
                     enabled=st.session_state.get("save_progress", False),
@@ -332,17 +326,14 @@ else:
                     model_prediction=pending_res.get("predicted_sign") or "",
                     model_confidence=pending_res.get("confidence"),
                     model_status=pending_res.get("status", ""),
-                    is_correct=(
-                        (pending_res.get("predicted_sign") == target.token)
-                        if pending_res.get("status") == "success"
-                        else None
-                    ),
+                    is_correct=is_match,
                     attempt_number=attempt_no,
                 )
                 if saved:
                     st.toast("Challenge attempt saved!")
                 else:
                     st.info("Enable 'Save anonymised progress' in the sidebar to record attempts.")
+
         if st.button("New Target Sign"):
             reset_attempt_counter(st.session_state, f"cam_quiz_{target.token}")
             st.session_state.pop("quiz_cam_last_result", None)

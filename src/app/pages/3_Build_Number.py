@@ -1,7 +1,6 @@
-"""Build a Number page: compose multi-sign ISL number sequences."""
+"""Build a Number page: compose multi-sign ISL number sequences via live camera or keypad."""
 
 import sys
-import tempfile
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[3]
@@ -16,7 +15,7 @@ from src.app.components.event_logger import (
     log_learning_event,
     next_attempt_number,
 )
-from src.app.components.inference_ui import capture_webcam_burst
+from src.app.components.inference_ui import run_live_camera_session
 from src.app.components.ui_theme import (
     apply_theme,
     is_model_ready,
@@ -25,14 +24,14 @@ from src.app.components.ui_theme import (
     render_status_pill,
     render_token_strip,
 )
-from src.numbers import NumberSequenceRecognizer, SIGN_CLASSES, compose
+from src.numbers import SIGN_CLASSES, compose
 
 st.set_page_config(page_title="Build a Number", page_icon="🔢", layout="wide")
 apply_theme()
 render_sidebar_controls()
 render_hero(
-    "3. Build a Number (Composition)",
-    "Assemble multi-sign ISL numbers with the sign keypad or sequence recognizer and verify Indian place-value composition.",
+    "3. Build a Number (Live Composition)",
+    "Perform signs one after another in front of your live camera (or tap the keypad) to compose Indian-system numbers.",
 )
 
 if "token_seq" not in st.session_state:
@@ -54,8 +53,39 @@ model_ok = is_model_ready()
 col_left, col_right = st.columns(2)
 with col_left:
     with st.container(border=True):
-        st.subheader("Sign Token Keypad")
-        st.caption("Tap digits and place-value signs in signing order:")
+        st.subheader("Live Camera Sequence Recognition")
+        render_status_pill(
+            "CV Model Ready" if model_ok else "CV Model Not Trained Yet",
+            "green" if model_ok else "amber",
+        )
+        st.caption(
+            "Turn on the live camera, hold each sign steadily, pause briefly between signs, then toggle OFF when finished."
+        )
+
+        c_tog, c_idx = st.columns([2, 1])
+        with c_tog:
+            live_seq_on = st.toggle(
+                "Start Live Camera Sequence",
+                key="builder_live_cam",
+                disabled=not model_ok,
+            )
+        with c_idx:
+            cam_idx = st.number_input("Camera", min_value=0, max_value=5, value=0, step=1)
+
+        if live_seq_on and model_ok:
+            run_live_camera_session(
+                toggle_key="builder_live_cam",
+                result_state_key="builder_last_result",
+                camera_index=int(cam_idx),
+                sequence_mode=True,
+                sequence_state_key="token_seq",
+            )
+        elif not model_ok:
+            st.caption("Use the Sign Token Keypad below, or train Member 2's CV model to unlock live camera sequence mode.")
+
+    with st.container(border=True):
+        st.subheader("Sign Token Keypad (Manual / Edit)")
+        st.caption("Tap digits and place-value signs or adjust your recognized sequence:")
 
         digit_cols = st.columns(5)
         for idx, tok in enumerate(SIGN_CLASSES[:10]):
@@ -74,69 +104,6 @@ with col_left:
             st.session_state["token_seq"].pop()
         if b2.button("Clear All", width="stretch"):
             st.session_state["token_seq"] = []
-
-    with st.container(border=True):
-        st.subheader("Or Recognize via CV")
-        render_status_pill(
-            "CV Model Ready" if model_ok else "CV Model Not Trained Yet",
-            "green" if model_ok else "amber",
-        )
-        st.write("")
-        if st.button(
-            "Capture 2s Sign & Append",
-            type="primary",
-            width="stretch",
-            disabled=not model_ok,
-        ):
-            frames, err = capture_webcam_burst(duration_s=2.0)
-            if err:
-                st.error(err)
-            else:
-                rec = NumberSequenceRecognizer()
-                try:
-                    step = rec.predict(frames, update_sequence=False)
-                finally:
-                    rec.close()
-                if step["status"] in ("success", "uncertain") and step["predicted_sign"]:
-                    st.session_state["token_seq"].append(step["predicted_sign"])
-                    st.info(
-                        f"Appended `{step['predicted_sign']}` ({step['confidence'] * 100:.1f}%)"
-                    )
-                else:
-                    st.warning(step["message"])
-
-        seq_clips = st.file_uploader(
-            "Upload ordered clips (one clip per sign)",
-            type=["mp4", "avi", "mov"],
-            accept_multiple_files=True,
-            disabled=not model_ok,
-        )
-        if seq_clips and st.button(
-            "Recognize Uploaded Sequence",
-            width="stretch",
-            disabled=not model_ok,
-        ):
-            rec = NumberSequenceRecognizer()
-            tokens = []
-            try:
-                for idx, f in enumerate(seq_clips):
-                    with tempfile.NamedTemporaryFile(
-                        delete=False, suffix=Path(f.name).suffix
-                    ) as tmp:
-                        tmp.write(f.getbuffer())
-                        p = Path(tmp.name)
-                    try:
-                        res = rec.predict(p, timestamp_s=float(idx), update_sequence=False)
-                        if res.get("predicted_sign"):
-                            tokens.append(res["predicted_sign"])
-                    finally:
-                        p.unlink(missing_ok=True)
-            finally:
-                rec.close()
-            st.session_state["token_seq"] = tokens
-
-        if not model_ok:
-            st.caption("Use the Sign Token Keypad above, or train Member 2's CV model to unlock webcam recognition.")
 
 with col_right:
     with st.container(border=True):
@@ -158,7 +125,9 @@ with col_right:
                         f"Current value is `{composed:,}`; target is `{int(target_num):,}`."
                     )
                 if st.button("Record Composition Attempt", type="primary", width="stretch"):
-                    attempt_no = next_attempt_number(st.session_state, f"comp_builder_{int(target_num)}")
+                    attempt_no = next_attempt_number(
+                        st.session_state, f"comp_builder_{int(target_num)}"
+                    )
                     saved = log_learning_event(
                         enabled=st.session_state.get("save_progress", False),
                         session_id=get_or_create_session_id(st.session_state),

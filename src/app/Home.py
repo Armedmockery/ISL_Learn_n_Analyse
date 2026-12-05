@@ -44,7 +44,7 @@ with c1:
 with c2:
     with st.container(border=True):
         st.markdown("### 2. Practice")
-        st.caption("Perform signs via webcam or clip upload for instant CV feedback.")
+        st.caption("Perform signs in front of your live camera for instant CV feedback.")
         st.page_link("pages/2_Practice.py", label="Start Practice", icon="🎥")
 with c3:
     with st.container(border=True):

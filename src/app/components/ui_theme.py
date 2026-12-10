@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Optional, Sequence
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 from src.app.components.event_logger import get_or_create_session_id
 from src.numbers import resolve_data_root
@@ -283,6 +284,37 @@ def render_video_placeholder(
     )
 
 
+def render_reference_video(
+    rel_path: str,
+    title: str,
+    data_root: Optional[Path] = None,
+    auto_fetch: bool = True,
+    height: int = 360,
+    fallback_subtitle: Optional[str] = None,
+) -> None:
+    """Play clip from local disk, Drive download, or Google Drive's embedded preview player."""
+    from src.app.components.data_loader import resolve_or_fetch_video_path
+    from src.app.components.drive_fetcher import get_drive_file_id, get_drive_preview_url
+
+    vp = resolve_or_fetch_video_path(rel_path, data_root=data_root, auto_fetch=auto_fetch)
+    if vp is not None:
+        st.video(str(vp))
+        return
+
+    if auto_fetch:
+        file_id = get_drive_file_id(rel_path)
+        if file_id:
+            components.iframe(get_drive_preview_url(file_id), height=height)
+            st.caption("Streaming directly from Google Drive player")
+            return
+
+    render_video_placeholder(
+        title=title,
+        rel_path=rel_path,
+        subtitle=fallback_subtitle,
+    )
+
+
 def render_token_strip(tokens: Sequence[str]) -> None:
     """Render a visual chip sequence for composed ISL number tokens."""
     if not tokens:
@@ -352,7 +384,13 @@ def render_sidebar_controls() -> None:
                 st.success(f"Synced {len(paths)}/14 sign videos!")
                 st.rerun()
             except Exception as exc:
-                st.error(f"Drive sync failed: {exc}")
+                if "quota" in str(exc).lower():
+                    st.info(
+                        "Google Drive's anonymous download quota is temporarily full; "
+                        "videos will stream directly via the embedded Drive player instead."
+                    )
+                else:
+                    st.error(f"Drive sync failed: {exc}")
 
         with st.expander("Advanced: Local Cache Folder", expanded=False):
             st.session_state["custom_data_root"] = st.text_input(

@@ -31,6 +31,24 @@ CANONICAL_REL_PATHS: tuple[str, ...] = (
     "Numbers/10000000_One_Crore.mp4",
 )
 
+# Verified file IDs resolved from the root ISLRTC Drive folder (1U-Pr4r1-cupgNOOq9NH_uTsQnPSVEKco)
+KNOWN_CANONICAL_DRIVE_IDS: dict[str, str] = {
+    "Z/Zero.mp4": "1ur5X53RsOtHSBXMhl3gTTQyljhzsPhdt",
+    "Numbers/1_One.mp4": "1kmOwFYzh-YaUkQULBV7JojDL7uYrhRI-",
+    "Numbers/2_Two.mp4": "1Rgyx9vMZ--COqPVZ_BKgOQMqvZhMZ7jE",
+    "Numbers/3_Three.mp4": "1WhV2nmw59Y8RvLKuKSMcwHnNb2Zi9lFY",
+    "Numbers/4_Four.mp4": "1trajBXNBlgJThs0WvKz3PkgXsC1jz8EM",
+    "Numbers/5_Five.mp4": "1oJGZT0Iqf4bqDA6SyKpPmHI0_G7kxRcG",
+    "Numbers/6_Six.mp4": "1nQGP9_gf_LJ22Edc4g5mjJVQC6g1DqWc",
+    "Numbers/7_Seven.mp4": "1UBUtqIlE23a4Ks0Ae18QMaZ4V6HVAA6r",
+    "Numbers/8_Eight.mp4": "1KkuICacF46qd9qipHNuUuFpjD2WFfCSw",
+    "Numbers/9_Nine.mp4": "1puaxVfOdV5KGwVokB6M-grQMuvUlpcB0",
+    "Numbers/100_Hundred.mp4": "19LZSv-7oPZj_M4JHtNmwwSTrAo7K94li",
+    "Numbers/1000_Thousand.mp4": "1c-BfjKl8GL4zesCePs3tyWLst0pw9xdl",
+    "Numbers/100000_One_Lakh.mp4": "1vEdb747tBN_PTS1AkB3ndF0GK4b9FZYj",
+    "Numbers/10000000_One_Crore.mp4": "1pfuRyqfZV4_q24u-NStjgCor-v0AyIau",
+}
+
 _FOLDER_RE = re.compile(r"/folders/([A-Za-z0-9_-]+)")
 _FILE_RE = re.compile(r"/file/d/([A-Za-z0-9_-]+)")
 _QUERY_ID_RE = re.compile(r"[?&]id=([A-Za-z0-9_-]+)")
@@ -120,6 +138,11 @@ def download_drive_file(file_id: str, dest_path: Path, timeout_s: float = 45.0) 
     with urllib.request.urlopen(req, timeout=timeout_s) as resp:
         ctype = (resp.headers.get("Content-Type") or "").lower()
         if "text/html" in ctype:
+            snippet = resp.read(1024).decode("utf-8", "ignore")
+            if "Quota exceeded" in snippet:
+                raise RuntimeError(
+                    f"Google Drive anonymous download quota exceeded for file ID {file_id}."
+                )
             raise RuntimeError(
                 f"Google Drive returned an HTML page instead of video bytes for file ID {file_id}."
             )
@@ -138,6 +161,25 @@ def download_drive_file(file_id: str, dest_path: Path, timeout_s: float = 45.0) 
     return dest_path
 
 
+def get_drive_file_id(
+    rel_path: str,
+    root_folder_url_or_id: str = DEFAULT_ISLRTC_ROOT_ID,
+) -> Optional[str]:
+    """Return Google Drive file ID for ``rel_path`` using known IDs or root folder index."""
+    if rel_path in KNOWN_CANONICAL_DRIVE_IDS:
+        return KNOWN_CANONICAL_DRIVE_IDS[rel_path]
+    try:
+        index = build_islrtc_drive_index(root_folder_url_or_id=root_folder_url_or_id)
+        return index.get(rel_path)
+    except Exception:
+        return None
+
+
+def get_drive_preview_url(file_id: str) -> str:
+    """Return the embeddable Google Drive video preview URL for ``file_id``."""
+    return f"https://drive.google.com/file/d/{file_id}/preview"
+
+
 def ensure_drive_video(
     rel_path: str,
     data_root: Optional[Path] = None,
@@ -149,8 +191,7 @@ def ensure_drive_video(
     if local_path.exists() and local_path.stat().st_size > 0:
         return local_path
 
-    index = build_islrtc_drive_index(root_folder_url_or_id=root_folder_url_or_id)
-    file_id = index.get(rel_path)
+    file_id = get_drive_file_id(rel_path, root_folder_url_or_id=root_folder_url_or_id)
     if not file_id:
         return None
     return download_drive_file(file_id, local_path)

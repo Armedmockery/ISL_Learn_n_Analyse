@@ -7,6 +7,8 @@ from src.app.components.data_loader import get_lesson_catalog, resolve_or_fetch_
 from src.app.components.drive_fetcher import (
     build_islrtc_drive_index,
     extract_drive_id,
+    get_drive_file_id,
+    get_drive_preview_url,
     parse_drive_folder_html,
 )
 from src.app.components.event_logger import (
@@ -137,7 +139,7 @@ def test_parse_drive_folder_html_and_auto_fetch(monkeypatch, tmp_path):
         if folder_id == "1U-Pr4r1-cupgNOOq9NH_uTsQnPSVEKco":
             return {"Numbers": "NUM_FOLDER_ID", "Z": "Z_FOLDER_ID"}
         if folder_id == "NUM_FOLDER_ID":
-            return {"1_One.mp4": "FILE_ONE_ID"}
+            return {"1_One.mp4": "FILE_ONE_ID", "30_Thirty.mp4": "FILE_THIRTY_ID"}
         if folder_id == "Z_FOLDER_ID":
             return {"Zero.mp4": "FILE_ZERO_ID"}
         return {}
@@ -152,11 +154,12 @@ def test_parse_drive_folder_html_and_auto_fetch(monkeypatch, tmp_path):
 
     idx = build_islrtc_drive_index("1U-Pr4r1-cupgNOOq9NH_uTsQnPSVEKco", use_cache=False)
     assert idx["Numbers/1_One.mp4"] == "FILE_ONE_ID"
+    assert idx["Numbers/30_Thirty.mp4"] == "FILE_THIRTY_ID"
     assert idx["Z/Zero.mp4"] == "FILE_ZERO_ID"
 
-    fetched = resolve_or_fetch_video_path("Z/Zero.mp4", data_root=tmp_path, auto_fetch=True)
+    fetched = resolve_or_fetch_video_path("Numbers/30_Thirty.mp4", data_root=tmp_path, auto_fetch=True)
     assert fetched is not None and fetched.exists()
-    assert fetched.read_bytes() == b"fake-mp4-bytes-FILE_ZERO_ID"
+    assert fetched.read_bytes() == b"fake-mp4-bytes-FILE_THIRTY_ID"
 
 
 def test_live_sign_matcher_distinguishes_synthetic_poses(tmp_path):
@@ -194,3 +197,9 @@ def test_live_sign_matcher_distinguishes_synthetic_poses(tmp_path):
     res_b = matcher.predict_window(seq_b, timestamp_s=1.0, update_sequence=False)
     assert res_a["predicted_sign"] == "1"
     assert res_b["predicted_sign"] == "4"
+
+
+def test_known_drive_ids_and_preview_url():
+    fid = get_drive_file_id("Z/Zero.mp4")
+    assert fid == "1ur5X53RsOtHSBXMhl3gTTQyljhzsPhdt"
+    assert get_drive_preview_url(fid) == f"https://drive.google.com/file/d/{fid}/preview"

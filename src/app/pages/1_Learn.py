@@ -9,14 +9,14 @@ if str(_ROOT) not in sys.path:
 
 import streamlit as st
 
-from src.app.components.data_loader import get_lesson_catalog, resolve_or_fetch_video_path
+from src.app.components.data_loader import get_lesson_catalog
 from src.app.components.ui_theme import (
     apply_theme,
     get_active_data_root,
     render_hero,
+    render_reference_video,
     render_sidebar_controls,
     render_status_pill,
-    render_video_placeholder,
 )
 
 st.set_page_config(page_title="Learn a Sign", page_icon="📘", layout="wide")
@@ -70,18 +70,13 @@ col_video, col_info = st.columns([3, 2])
 with col_video:
     with st.container(border=True):
         with st.spinner("Loading sign video..."):
-            video_path = resolve_or_fetch_video_path(
-                lesson.rel_path,
+            render_reference_video(
+                rel_path=lesson.rel_path,
+                title=f"Sign Reference: {lesson.display_name}",
                 data_root=get_active_data_root(),
                 auto_fetch=st.session_state.get("auto_fetch_drive", True),
-            )
-        if video_path is not None:
-            st.video(str(video_path))
-        else:
-            render_video_placeholder(
-                title=f"Sign Reference: {lesson.display_name}",
-                rel_path=lesson.rel_path,
-                subtitle="Could not fetch this clip from Google Drive right now. Check your internet connection.",
+                height=380,
+                fallback_subtitle="Could not reach Google Drive right now. Check your internet connection.",
             )
 
 with col_info:

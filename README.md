@@ -75,7 +75,7 @@ Findings: `reports/findings.md`.
    ```
 4. Launch the integrated Streamlit application:
    ```bash
-   streamlit run src/app/Home.py
+   python -m streamlit run src/app/Home.py 
    ```
    Open **6_Dashboard** in the sidebar (or from the Home card) to view the 5 analytical tabs: **Dataset Explorer**, **Numbers Dataset**, **Model Evaluation**, **Number Composition**, and **Learning Analytics**.
 

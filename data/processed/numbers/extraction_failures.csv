@@ -1,0 +1,2 @@
+sample_id,video_id,file_name,rel_path,sign_label,stage,reason
+ISL_11548__seg_1_0.00_1.24,ISL_11548,100000_One_Lakh.mp4,Numbers/100000_One_Lakh.mp4,1,hand_detection_quality,Insufficient hand detections: 2/12 valid frames (ratio=0.17 < 0.20)

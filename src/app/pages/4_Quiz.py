@@ -10,7 +10,7 @@ if str(_ROOT) not in sys.path:
 
 import streamlit as st
 
-from src.app.components.data_loader import get_lesson_catalog, resolve_video_path
+from src.app.components.data_loader import get_lesson_catalog, resolve_or_fetch_video_path
 from src.app.components.event_logger import (
     get_or_create_session_id,
     log_learning_event,
@@ -91,7 +91,12 @@ if mode == "Video-to-Label":
     with st.container(border=True):
         c_vid, c_q = st.columns([3, 2])
         with c_vid:
-            vp = resolve_video_path(target.rel_path, data_root=active_root)
+            with st.spinner("Loading sign video..."):
+                vp = resolve_or_fetch_video_path(
+                    target.rel_path,
+                    data_root=active_root,
+                    auto_fetch=st.session_state.get("auto_fetch_drive", True),
+                )
             if vp is not None:
                 st.video(str(vp))
             else:
@@ -100,7 +105,7 @@ if mode == "Video-to-Label":
                     rel_path=target.rel_path,
                     subtitle=(
                         f"Clip duration: {target.duration_s or '?'} s | "
-                        "Connect your local ISLRTC folder in the sidebar to play this clip."
+                        "Could not fetch from Google Drive right now."
                     ),
                 )
         with c_q:
@@ -148,14 +153,18 @@ elif mode == "Label-to-Video":
         with opt_cols[idx]:
             with st.container(border=True):
                 st.markdown(f"**{labels[idx]}**")
-                vp = resolve_video_path(item.rel_path, data_root=active_root)
+                vp = resolve_or_fetch_video_path(
+                    item.rel_path,
+                    data_root=active_root,
+                    auto_fetch=st.session_state.get("auto_fetch_drive", True),
+                )
                 if vp is not None:
                     st.video(str(vp))
                 else:
                     render_video_placeholder(
                         title=labels[idx],
                         rel_path=item.rel_path,
-                        subtitle=f"Duration: {item.duration_s or '?'} s | Set video folder in sidebar to preview.",
+                        subtitle=f"Duration: {item.duration_s or '?'} s | Could not fetch from Drive.",
                     )
 
     chosen_label = st.radio("Select the matching option:", labels, horizontal=True)

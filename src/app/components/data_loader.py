@@ -157,3 +157,22 @@ def resolve_video_path(rel_path: str, data_root: Optional[Path] = None) -> Optio
     root = data_root or resolve_data_root()
     candidate = root / rel_path
     return candidate if candidate.exists() else None
+
+
+def resolve_or_fetch_video_path(
+    rel_path: str,
+    data_root: Optional[Path] = None,
+    auto_fetch: bool = True,
+) -> Optional[Path]:
+    """Return local video path, automatically fetching from ISLRTC Google Drive if missing."""
+    local = resolve_video_path(rel_path, data_root=data_root)
+    if local is not None:
+        return local
+    if not auto_fetch:
+        return None
+    try:
+        from src.app.components.drive_fetcher import ensure_drive_video
+
+        return ensure_drive_video(rel_path, data_root=data_root)
+    except Exception:
+        return None

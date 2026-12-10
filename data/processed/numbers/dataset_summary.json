@@ -1,0 +1,31 @@
+{
+  "label_mode": "canonical14",
+  "data_root": "C:\\Users\\hp\\OneDrive\\Documents\\ds_cp\\ISL_Learn_n_Analyse\\data\\raw",
+  "data_root_exists": true,
+  "planned_samples": 16,
+  "extracted_samples": 15,
+  "failed_samples": 1,
+  "unique_videos": 14,
+  "class_counts": {
+    "0": 1,
+    "1": 1,
+    "2": 2,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "9": 1,
+    "Hundred": 1,
+    "Lakh": 1,
+    "Thousand": 2
+  },
+  "sample_fps": 10.0,
+  "random_state": 42,
+  "outputs": {
+    "features_csv": "C:\\Users\\hp\\OneDrive\\Documents\\ds_cp\\ISL_Learn_n_Analyse\\data\\processed\\numbers\\numbers_features.csv",
+    "sequences_npz": "C:\\Users\\hp\\OneDrive\\Documents\\ds_cp\\ISL_Learn_n_Analyse\\data\\processed\\numbers\\numbers_sequences.npz",
+    "failures_csv": "C:\\Users\\hp\\OneDrive\\Documents\\ds_cp\\ISL_Learn_n_Analyse\\data\\processed\\numbers\\extraction_failures.csv"
+  }
+}

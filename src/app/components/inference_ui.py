@@ -11,7 +11,13 @@ import cv2
 import numpy as np
 import streamlit as st
 
-from src.numbers.config import NumbersCVConfig
+from src.app.components.live_matcher import (
+    LIVE_BANK_FILENAME,
+    LiveSignMatcher,
+    ensure_live_reference_bank,
+)
+from src.app.components.ui_theme import get_active_data_root
+from src.numbers.config import MODELS_NUMBERS_DIR, NumbersCVConfig
 from src.numbers.hand_landmarks import (
     HandLandmarkDetector,
     LandmarkSequence,
@@ -150,7 +156,7 @@ def run_live_camera_session(
     expected_sign: Optional[str] = None,
     sequence_mode: bool = False,
     sequence_state_key: str = "token_seq",
-    window_frames: int = 12,
+    window_frames: int = 8,
     predict_every_n_frames: int = 3,
 ) -> None:
     """Stream live webcam frames with MediaPipe skeleton & continuous sign recognition."""
@@ -158,31 +164,46 @@ def run_live_camera_session(
     status_slot = st.empty()
 
     cfg = NumbersCVConfig()
-    recognizer = NumberSequenceRecognizer(config=cfg)
-    if recognizer.model is None:
-        recognizer.close()
-        st.info(
-            "Trained CV model not loaded yet (`models/numbers/best_model.joblib`). "
-            "Train Member 2's pipeline before starting live recognition."
-        )
-        return
-
     try:
         detector = HandLandmarkDetector(
             max_num_hands=cfg.max_num_hands,
-            min_detection_confidence=cfg.min_detection_confidence,
-            min_tracking_confidence=cfg.min_tracking_confidence,
+            min_detection_confidence=0.45,
+            min_tracking_confidence=0.45,
             model_path=cfg.hand_landmarker_model_path,
+            auto_download_model=True,
         )
     except Exception as exc:
-        recognizer.close()
         st.error(f"Could not initialize hand landmark detector: {exc}")
         return
+
+    live_matcher: Optional[LiveSignMatcher] = None
+    recognizer: Optional[NumberSequenceRecognizer] = None
+
+    bank_file = MODELS_NUMBERS_DIR / LIVE_BANK_FILENAME
+    try:
+        if not bank_file.exists():
+            with st.spinner("Preparing 14-sign live pose reference from ISLRTC clips (one-time)..."):
+                bank_file = ensure_live_reference_bank(
+                    data_root=get_active_data_root(),
+                    auto_fetch=st.session_state.get("auto_fetch_drive", True),
+                    detector=detector,
+                )
+        live_matcher = LiveSignMatcher(bank_file)
+    except Exception:
+        recognizer = NumberSequenceRecognizer(config=cfg)
+        if recognizer.model is None:
+            recognizer.close()
+            detector.close()
+            st.info(
+                "Could not prepare live recognition model (no local videos/model and Drive unreachable)."
+            )
+            return
 
     cap = _open_webcam(camera_index)
     if cap is None:
         detector.close()
-        recognizer.close()
+        if recognizer is not None:
+            recognizer.close()
         st.error(
             f"Could not open Camera {camera_index}. Try Camera `0`, close other camera apps (Zoom/Teams/Camera), "
             "and ensure Windows Settings -> Privacy & security -> Camera -> 'Let desktop apps access your camera' is ON."
@@ -196,11 +217,16 @@ def run_live_camera_session(
     ts_buf: deque[float] = deque(maxlen=window_frames)
 
     if sequence_mode:
-        recognizer.tracker.recognized_sequence = list(
-            st.session_state.get(sequence_state_key, [])
-        )
-        # Keep sequence open across brief pauses between signs while camera is live
-        recognizer.tracker.idle_pause_seconds = float("inf")
+        if live_matcher is not None:
+            live_matcher.tracker.recognized_sequence = list(
+                st.session_state.get(sequence_state_key, [])
+            )
+            live_matcher.tracker.idle_pause_seconds = float("inf")
+        elif recognizer is not None:
+            recognizer.tracker.recognized_sequence = list(
+                st.session_state.get(sequence_state_key, [])
+            )
+            recognizer.tracker.idle_pause_seconds = float("inf")
 
     start_s = time.monotonic()
     frame_idx = 0
@@ -242,11 +268,20 @@ def run_live_camera_session(
                     list(rmask_buf),
                     list(ts_buf),
                 )
-                last_result = recognizer.predict(
-                    lm_seq,
-                    timestamp_s=now_s,
-                    update_sequence=sequence_mode,
-                )
+                if live_matcher is not None:
+                    last_result = live_matcher.predict_window(
+                        lm_seq,
+                        timestamp_s=now_s,
+                        update_sequence=sequence_mode,
+                    )
+                else:
+                    assert recognizer is not None
+                    last_result = recognizer.predict(
+                        lm_seq,
+                        timestamp_s=now_s,
+                        update_sequence=sequence_mode,
+                    )
+
                 st.session_state[result_state_key] = last_result
                 if sequence_mode:
                     st.session_state[sequence_state_key] = list(
@@ -273,4 +308,5 @@ def run_live_camera_session(
     finally:
         cap.release()
         detector.close()
-        recognizer.close()
+        if recognizer is not None:
+            recognizer.close()

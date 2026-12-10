@@ -1,0 +1,21 @@
+{
+  "train_sample_ids": [
+    "ISL_11548__seg_Lakh_1.24_2.92",
+    "ISL_11550__full",
+    "ISL_11551__full",
+    "ISL_11563__full",
+    "ISL_11564__seg_2_1.68_2.08",
+    "ISL_11564__seg_Thousand_2.52_3.36",
+    "ISL_11568__full",
+    "ISL_11571__full",
+    "ISL_11574__full",
+    "ISL_11578__full",
+    "ISL_11580__full",
+    "ISL_11582__full",
+    "ISL_11583__full",
+    "ISL_11584__full",
+    "ISL_15440__zero"
+  ],
+  "val_sample_ids": [],
+  "test_sample_ids": []
+}

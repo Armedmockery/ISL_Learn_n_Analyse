@@ -215,8 +215,12 @@ def get_active_data_root() -> Path:
 
 
 def is_model_ready() -> bool:
-    """Return True if a trained Numbers CV model exists on disk."""
-    return (MODELS_NUMBERS_DIR / "best_model.joblib").exists()
+    """Return True if live pose matcher, trained CV model, or Drive auto-fetch is ready."""
+    return (
+        (MODELS_NUMBERS_DIR / "live_reference_bank.npz").exists()
+        or (MODELS_NUMBERS_DIR / "best_model.joblib").exists()
+        or bool(st.session_state.get("auto_fetch_drive", True))
+    )
 
 
 def render_hero(title: str, subtitle: str) -> None:
@@ -293,28 +297,70 @@ def render_token_strip(tokens: Sequence[str]) -> None:
 
 
 def render_sidebar_controls() -> None:
-    """Render dataset folder selector, privacy toggle, and status in the sidebar."""
+    """Render Google Drive sync controls, privacy toggle, and status in the sidebar."""
     with st.sidebar:
-        st.subheader("Workspace Setup")
+        st.subheader("Video Source (Google Drive)")
+        if "auto_fetch_drive" not in st.session_state:
+            st.session_state["auto_fetch_drive"] = True
+        st.session_state["auto_fetch_drive"] = st.toggle(
+            "Auto-fetch videos from Google Drive",
+            value=st.session_state["auto_fetch_drive"],
+            help="Automatically fetches each ISLRTC sign video on demand from the root Google Drive dataset link.",
+        )
+
         default_root = str(resolve_data_root())
         if "custom_data_root" not in st.session_state:
-            st.session_state["custom_data_root"] = default_root if Path(default_root).exists() else ""
-
-        st.session_state["custom_data_root"] = st.text_input(
-            "Local ISLRTC Video Folder",
-            value=st.session_state["custom_data_root"],
-            placeholder=r"e.g. D:\Datasets\ISL_Dataset",
-            help="Paste the folder containing Numbers/ and Z/Zero.mp4 (optional for metadata/quiz mode).",
-        )
+            st.session_state["custom_data_root"] = default_root
 
         active_root = get_active_data_root()
-        vid_ok = active_root.exists() and (active_root / "Numbers").exists()
-        model_ok = is_model_ready()
-        st.caption(
-            f"Videos: {'Connected' if vid_ok else 'Metadata-only'}  |  "
-            f"CV Model: {'Ready' if model_ok else 'Not trained'}"
+        cached_count = sum(
+            1
+            for rel in (
+                "Z/Zero.mp4",
+                "Numbers/1_One.mp4",
+                "Numbers/2_Two.mp4",
+                "Numbers/3_Three.mp4",
+                "Numbers/4_Four.mp4",
+                "Numbers/5_Five.mp4",
+                "Numbers/6_Six.mp4",
+                "Numbers/7_Seven.mp4",
+                "Numbers/8_Eight.mp4",
+                "Numbers/9_Nine.mp4",
+                "Numbers/100_Hundred.mp4",
+                "Numbers/1000_Thousand.mp4",
+                "Numbers/100000_One_Lakh.mp4",
+                "Numbers/10000000_One_Crore.mp4",
+            )
+            if (active_root / rel).exists()
         )
-        if not vid_ok:
+        model_ok = is_model_ready()
+        vid_label = (
+            f"Drive Auto-Fetch ({cached_count}/14 cached)"
+            if st.session_state["auto_fetch_drive"]
+            else f"Local Only ({cached_count}/14 ready)"
+        )
+        st.caption(
+            f"Videos: {vid_label}  |  CV Model: {'Ready' if model_ok else 'Not trained'}"
+        )
+
+        if st.button("Sync All 14 Core Videos from Drive", width="stretch"):
+            from src.app.components.drive_fetcher import fetch_all_canonical_videos
+
+            try:
+                with st.spinner("Fetching 14 sign videos from ISLRTC Google Drive..."):
+                    paths = fetch_all_canonical_videos(data_root=active_root)
+                st.success(f"Synced {len(paths)}/14 sign videos!")
+                st.rerun()
+            except Exception as exc:
+                st.error(f"Drive sync failed: {exc}")
+
+        with st.expander("Advanced: Local Cache Folder", expanded=False):
+            st.session_state["custom_data_root"] = st.text_input(
+                "Cache / Dataset Folder",
+                value=st.session_state["custom_data_root"],
+                placeholder=r"data\raw",
+                help="Where Drive-fetched clips are cached locally.",
+            )
             st.caption(f"[Open ISLRTC Drive Dataset]({ISLRTC_DRIVE_URL})")
 
         st.divider()

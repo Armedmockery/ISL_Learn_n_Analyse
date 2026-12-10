@@ -101,10 +101,11 @@ with col_status:
 
         st.write("")
         st.caption("Reference Videos")
+        auto_drive = st.session_state.get("auto_fetch_drive", True)
         render_status_pill(
-            "Connected" if vid_ok else "Metadata-only (set folder in sidebar)",
-            "green" if vid_ok else "blue",
+            "Connected (Local)" if vid_ok else ("Google Drive Auto-Fetch Ready" if auto_drive else "Offline / Local Only"),
+            "green" if (vid_ok or auto_drive) else "blue",
         )
         st.caption(
-            "Tip: Lessons, Number Builder, and Quizzes work even without local videos or a trained model."
+            "Sign videos stream & cache automatically from the ISLRTC Google Drive dataset when needed."
         )
